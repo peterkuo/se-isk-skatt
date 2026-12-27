@@ -53,3 +53,11 @@
 - **待辦（GH 單線解耦）**：**待 GH 發布員統一建倉（`peterkuo/se-isk-skatt`，Public）、推送 `main`、啟用 GitHub Pages（`main` `/` 根目錄）與投遞 `directory-queue`（標註 `data-region="SE"`、`Beta` 標籤）**。
 - **預計 Pages 正式網址**：`https://peterkuo.github.io/se-isk-skatt/`
 - **Local 測試清單**：已透過 `catalog.mjs --add se-isk-skatt "SE ISK Tax Calculator"` 登記。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-27T15:26:21.224Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/se-isk-skatt（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/se-isk-skatt/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs se-isk-skatt --sync --queue` 投遞至 `webApps` 待合批收錄。
