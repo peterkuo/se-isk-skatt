@@ -2,7 +2,7 @@
 
 // Adapt this guard when replacing the counter. Preserve any work in progress.
 function canApplyUpdate() {
-  return count === 0;
+  return typeof isDirtyForUpdate === 'function' ? !isDirtyForUpdate() : true;
 }
 
 const fromWebApps = (typeof window !== 'undefined' && window.__fromWebApps === true) ||

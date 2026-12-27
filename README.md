@@ -1,6 +1,21 @@
-# se-isk-skatt
+# SE ISK Tax Calculator
 
-A starter counter for iPhone, iPad, Android phones and tablets, and desktop browsers. Press + or − to count. Clear resets the value. The count is kept in memory.
+An offline-first Swedish **Investeringssparkonto (ISK)** annual flat tax (*schablonskatt*) estimator for **2025** and **2026**, built to run 100% locally in your browser with zero server uploads.
+
+## Key Features
+
+- **2025 & 2026 Swedish Statutory Rates**:
+  - **2026**: **300,000 SEK** tax-free basic level (*skattefri grundnivå*), Statslåneränta (SLR, 30 Nov 2025) **2.55%** → **3.55%** imputed income (*schablonränta*) → **1.065%** effective tax on taxable capital.
+  - **2025**: **150,000 SEK** tax-free basic level, SLR (30 Nov 2024) **1.96%** → **2.96%** imputed income → **0.888%** effective tax on taxable capital.
+  - Automatic enforcement of Sweden's **1.25%** minimum *schablonränta* floor.
+- **Two Calculation Modes**:
+  - **Quick estimate**: Enter your average ISK *kapitalunderlag* directly or tap presets (`150k`, `300k`, `500k`, `1M`, `2M` SEK).
+  - **Quarterly (Q1–Q4)**: Compute *kapitalunderlag* from `1 Jan`, `1 Apr`, `1 Jul`, `1 Oct` balances plus annual deposits/transfers in: `(Q1 + Q2 + Q3 + Q4 + Insättningar) ÷ 4`.
+- **2025 vs 2026 Comparison & Depå Break-Even**: Instantly shows how much the 300k SEK tax-free floor saves in 2026 vs 2025, plus the annual return needed to beat a standard 30% capital gains account (*Depå / AF-konto*).
+- **Exceptions & Custom SLR**: Collapsible panel to deduct allowance already used in other ISK / Kapitalförsäkring (KF) / PEPP accounts, or simulate a custom Statslåneränta.
+- **Bilingual (`sv` / `en`) & A4 Print Sheet**: Supports Swedish and English (falling back to English for unsupported primary languages) and prints a clean A4 summary sheet.
+
+> **Disclaimer**: Strictly designed for Swedish ISK estimation (`Sweden · SE`). Calculations run locally on your device for reference only and do not constitute official tax, legal, or financial advice. Verify final figures against Skatteverket and Riksgälden.
 
 ## Page views
 
@@ -8,35 +23,19 @@ On the official site, [GoatCounter](https://www.goatcounter.com/help/privacy) co
 
 ## Updates and offline use
 
-Browser tabs check for a new release each time you open or reload the page. An installed app keeps a separate copy. Use **? → Check for updates and install** in the installed app to upgrade it. If you have work in progress, reopen the app after finishing. Both modes can use their last complete copy offline. Clearing site data can remove cached versions.
+Browser tabs check for a new release each time you open or reload the page. An installed app keeps a separate copy. Use **? → Check for updates and install** in the installed app to upgrade it. Both modes can use their last complete copy offline.
 
-To keep a version, download its offline HTML before updating. The saved file stays on that version even when connected to the internet. Keep the old file and download a new copy after updating the website.
-
-With the page focused, use Ctrl+S, ⌘S or **? → Download offline HTML**. Open the saved file in a browser with JavaScript enabled. Download it again for updates.
-
-For iPhone and iPad, use Safari’s Share menu and Add to Home Screen. For Android phones and tablets, open Chrome’s menu and choose Install or Add to Home screen. Launch once online to cache the app.
-
-Automatic uses the browser’s primary language or English if unsupported. Choose from 18 languages. Only the language preference is saved locally.
-
-## Version history
-
-Open Help (?) and expand **Version history** while online. The three most recent older releases appear first. Choose **Open** to try a fixed version in a separate tab or **Download** to keep its standalone HTML. Each release has separate preferences. Your current tab and installed version stay in place.
-
-On an authorized release, `node tools/publish.mjs` archives the previous published build and keeps the preview number. Verify the previous deployment first. To backfill a reviewed release, run `node tools/history.mjs <full-commit-id>` with its confirmed Git ID on the history of `origin/main`. Check the resulting `history/index.json`, matching HTML, license and isolated storage. Exclude unsafe versions in `tools/blocked-versions.json` and remove their files and index entries.
+With the page focused, use Ctrl+S, ⌘S or **? → Download offline HTML** to save a standalone single-file copy (`offline.html`) that never updates itself or makes network requests.
 
 ## Development
 
-Use Node.js 22.15+ or 24+ and Git. Run from the project root.
+Use Node.js 22.15+ or 24+ and Git. Run from the project root:
 
 ```sh
 node tools/prepare-preview.mjs
 node --test tools/verify.mjs
 node tools/preview.mjs
 ```
-
-Check that origin/main reflects the last push. The first preview uses v001. Changes after a release use its next number. Starting the preview server also prepares the version and offline build. Repeat the preparation command after edits to regenerate the download without advancing the number. An unchanged published checkout keeps its original version.
-
-Open [the preview](http://127.0.0.1:4173/). A different port can be passed as the last argument. After release authorization, use `node tools/publish.mjs` on clean main with the confirmed origin. Fill all 18 localized display names in `tools/directory-names.json` before publishing. Both Chinese entries need Chinese text. The initial test skips an entirely blank map. The publisher always checks the names before archiving or pushing and verifies the preview number against the remote. The publisher uses the sibling webapp-kit and webApps checkouts and authenticated GitHub CLI to verify the public deployment and update the shared directory. Retry the same command after fixing a failed sync. Check the live UI separately.
 
 ## Author and license
 

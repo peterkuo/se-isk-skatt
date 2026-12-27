@@ -1,15 +1,15 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-region="SE">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="se-isk-skatt — a simple offline counter for phones, tablets and desktops.">
+  <meta name="description" content="Sweden ISK (Investeringssparkonto) tax-free threshold (150k SEK in 2025 / 300k SEK in 2026) and Schablonskatt (30% × (SLR + 1%)) annual tax estimator. 100% local and offline.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="se-isk-skatt">
-  <meta property="og:description" content="se-isk-skatt — a simple offline counter for phones, tablets and desktops.">
-  <title>se-isk-skatt</title>
+  <meta property="og:title" content="SE ISK Tax Calculator (Sweden)">
+  <meta property="og:description" content="Estimate annual Swedish ISK schablonskatt with 2025 (150k SEK) and 2026 (300k SEK) tax-free thresholds offline.">
+  <title>SE ISK Tax Calculator</title>
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/app-192.png">
@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
   <script defer src="./download.js"></script>
@@ -25,21 +26,250 @@
 </head>
 <body>
   <main>
-    <header>
-      <strong dir="ltr">se-isk-skatt</strong>
-      <small id="version" dir="ltr"></small>
-      <button id="help" aria-label="Help" aria-haspopup="dialog">?</button>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle" data-text="appTitle">SE ISK Tax</strong>
+          <span class="region-pill" dir="ltr" data-text="regionBadge">Sweden · ISK</span>
+        </div>
+        <small class="meta-line" dir="ltr"><span id="version">v001</span><span>·</span><span>Beta</span><span>by TaiOne</span></small>
+      </div>
+      <button id="help" type="button" aria-label="Help &amp; Tax Rules" aria-haspopup="dialog">?</button>
     </header>
-    <output id="value" dir="ltr">0</output>
-    <section dir="ltr">
-      <button id="subtract" aria-label="−1">−</button>
-      <button id="add" aria-label="+1">+</button>
-    </section>
-    <button id="reset" data-text="clear">Clear</button>
+
+    <div id="lawReviewBanner" class="law-banner" role="status" hidden>
+      <svg class="banner-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+      <span data-text="lawReviewBanner">Tax year 2025–2026 rules shown. Please verify the latest Riksgälden SLR &amp; Skatteverket thresholds for newer years.</span>
+    </div>
+
+    <div class="print-header">
+      <h1 data-text="printTitle">SE ISK Tax Estimate (Schablonskatt)</h1>
+      <p id="printMeta" dir="ltr">Sweden (SE) · Inkomstskattelagen 42 kap. 36 § · Skatteverket &amp; Riksgälden</p>
+    </div>
+
+    <nav id="viewTabs" class="tabs" role="tablist" aria-label="Views">
+      <button id="tabCalc" type="button" role="tab" aria-selected="true" aria-controls="panelCalc" data-text="tabCalc">Calculator</button>
+      <button id="tabBreakdown" type="button" role="tab" aria-selected="false" aria-controls="panelBreakdown" data-text="tabBreakdown">Breakdown</button>
+    </nav>
+
+    <div class="workspace">
+      <section id="panelCalc" class="panel is-active" aria-labelledby="tabCalc">
+        <div class="card mobile-result-strip" aria-live="polite">
+          <div class="mobile-res-top">
+            <span id="mobileHeroLabel" class="label">Annual ISK tax (2026)</span>
+            <span id="mobileStatusPill" class="status-pill">Taxable above 300k</span>
+          </div>
+          <div class="mobile-res-main">
+            <output id="mobileTaxOutput" class="num" dir="ltr">2 130 kr</output>
+            <button id="mobileShareBtn" type="button" class="btn-pill">
+              <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>
+              <span data-text="shareResult">Share</span>
+            </button>
+          </div>
+          <div id="mobileTaxSub" class="mobile-res-sub num" dir="ltr">178 kr / mo · 0.43% effective</div>
+        </div>
+
+        <div class="card controls-card">
+          <div class="field">
+            <span class="field-label" data-text="yearLabel">Income year (Inkomstår)</span>
+            <div class="seg-grid" role="group" aria-labelledby="yearGroupLabel">
+              <span id="yearGroupLabel" class="sr-only" data-text="yearLabel">Income year</span>
+              <button type="button" class="seg-btn" data-year="2026" aria-pressed="true">
+                <strong>2026</strong>
+                <small data-text="year2026Sub">300k SEK tax-free · 1.065%</small>
+              </button>
+              <button type="button" class="seg-btn" data-year="2025" aria-pressed="false">
+                <strong>2025</strong>
+                <small data-text="year2025Sub">150k SEK tax-free · 0.888%</small>
+              </button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label" data-text="modeLabel">Capital base method</span>
+            <div class="seg-grid" role="group" aria-labelledby="modeGroupLabel">
+              <span id="modeGroupLabel" class="sr-only" data-text="modeLabel">Capital base method</span>
+              <button type="button" class="seg-btn compact" data-mode="quick" aria-pressed="true" data-text="modeQuick">Quick estimate</button>
+              <button type="button" class="seg-btn compact" data-mode="quarterly" aria-pressed="false" data-text="modeQuarterly">Quarterly (Q1–Q4)</button>
+            </div>
+          </div>
+
+          <div id="quickGroup" class="field">
+            <label for="directAmount" class="field-label" data-text="directAmountLabel">Capital base (Kapitalunderlag, SEK)</label>
+            <div class="input-box">
+              <input id="directAmount" size="1" type="text" inputmode="numeric" autocomplete="off" value="500000" dir="ltr">
+              <span class="unit-suffix" dir="ltr">kr</span>
+            </div>
+            <div id="presetRow" class="preset-row" role="group" aria-label="Preset amounts">
+              <button type="button" class="preset-btn" data-preset="150000" dir="ltr">150k</button>
+              <button type="button" class="preset-btn" data-preset="300000" dir="ltr">300k</button>
+              <button type="button" class="preset-btn" data-preset="500000" dir="ltr">500k</button>
+              <button type="button" class="preset-btn" data-preset="1000000" dir="ltr">1M</button>
+              <button type="button" class="preset-btn" data-preset="2000000" dir="ltr">2M</button>
+            </div>
+            <p class="field-hint" data-text="directHelp">Your average ISK capital base for the year, or switch to Quarterly to compute it from Q1–Q4 + deposits.</p>
+          </div>
+
+          <div id="quarterlyGroup" class="field" hidden>
+            <div class="q-grid">
+              <div class="q-cell">
+                <label for="q1Input" data-text="q1Label">Q1 start (1 Jan)</label>
+                <div class="input-box">
+                  <input id="q1Input" size="1" type="text" inputmode="numeric" autocomplete="off" value="460000" dir="ltr">
+                  <span class="unit-suffix" dir="ltr">kr</span>
+                </div>
+              </div>
+              <div class="q-cell">
+                <label for="q2Input" data-text="q2Label">Q2 start (1 Apr)</label>
+                <div class="input-box">
+                  <input id="q2Input" size="1" type="text" inputmode="numeric" autocomplete="off" value="480000" dir="ltr">
+                  <span class="unit-suffix" dir="ltr">kr</span>
+                </div>
+              </div>
+              <div class="q-cell">
+                <label for="q3Input" data-text="q3Label">Q3 start (1 Jul)</label>
+                <div class="input-box">
+                  <input id="q3Input" size="1" type="text" inputmode="numeric" autocomplete="off" value="510000" dir="ltr">
+                  <span class="unit-suffix" dir="ltr">kr</span>
+                </div>
+              </div>
+              <div class="q-cell">
+                <label for="q4Input" data-text="q4Label">Q4 start (1 Oct)</label>
+                <div class="input-box">
+                  <input id="q4Input" size="1" type="text" inputmode="numeric" autocomplete="off" value="550000" dir="ltr">
+                  <span class="unit-suffix" dir="ltr">kr</span>
+                </div>
+              </div>
+            </div>
+            <div class="q-cell">
+              <label for="depositsInput" data-text="depositsLabel">Deposits &amp; transfers in (Insättningar, SEK)</label>
+              <div class="input-box">
+                <input id="depositsInput" size="1" type="text" inputmode="numeric" autocomplete="off" value="0" dir="ltr">
+                <span class="unit-suffix" dir="ltr">kr</span>
+              </div>
+            </div>
+            <div class="computed-pill">
+              <span data-text="computedBaseLabel">Computed capital base: (Q1+Q2+Q3+Q4+Deposits) ÷ 4</span>
+              <strong id="computedBaseValue" class="num" dir="ltr">500 000 kr</strong>
+            </div>
+          </div>
+
+          <details id="exceptionsDetails" class="exceptions-box">
+            <summary data-text="exceptionsSummary">Exceptions &amp; custom SLR (Other ISK / KF)</summary>
+            <div class="exceptions-body">
+              <div class="field">
+                <label for="otherIskInput" class="field-label" data-text="otherIskLabel">Allowance used by other ISK / KF / PEPP (SEK)</label>
+                <div class="input-box">
+                  <input id="otherIskInput" size="1" type="text" inputmode="numeric" autocomplete="off" value="0" dir="ltr">
+                  <span class="unit-suffix" dir="ltr">kr</span>
+                </div>
+                <p class="field-hint" data-text="otherIskHint">The 150k / 300k SEK tax-free floor is per person across all ISK, endowment insurance (KF), and PEPP accounts combined.</p>
+              </div>
+              <div class="field">
+                <label class="check-row" for="customSlrToggle">
+                  <input id="customSlrToggle" type="checkbox">
+                  <span data-text="customSlrToggle">Simulate custom Statslåneränta (SLR %)</span>
+                </label>
+                <div id="customSlrBox" class="field" hidden>
+                  <label for="customSlrInput" class="field-label" data-text="customSlrLabel">Statslåneränta (SLR, %)</label>
+                  <div class="input-box">
+                    <input id="customSlrInput" size="1" type="text" inputmode="decimal" autocomplete="off" value="2.55" dir="ltr">
+                    <span class="unit-suffix" dir="ltr">%</span>
+                  </div>
+                  <p class="field-hint" data-text="customSlrHint">Statutory schablonränta is max(1.25%, SLR + 1.00%).</p>
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <div class="control-actions">
+            <button id="loadSampleBtn" type="button" class="btn-secondary" data-text="loadSample">Sample (500k)</button>
+            <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="panelBreakdown" class="panel right-col" aria-labelledby="tabBreakdown">
+        <div class="card result-card" aria-live="polite">
+          <div class="hero-head">
+            <span id="heroLabel" class="label">Estimated annual ISK tax (2026)</span>
+            <span id="statusPill" class="status-pill">Taxable above 300k</span>
+          </div>
+
+          <div class="hero-metric">
+            <output id="annualTaxOutput" class="num" dir="ltr">2 130 kr</output>
+          </div>
+          <p id="subMetric" class="sub-metric num" dir="ltr">178 kr / mo · 0.43% effective on total capital</p>
+
+          <div class="meter-block">
+            <div class="meter-top">
+              <span id="allowanceMeterLabel" class="meter-label">Tax-free allowance used</span>
+              <span id="allowancePctLabel" class="meter-pct num" dir="ltr">100%</span>
+            </div>
+            <div class="bar-track" aria-hidden="true">
+              <div id="allowanceBar" class="bar-fill"></div>
+            </div>
+          </div>
+
+          <dl class="breakdown">
+            <div class="bk-row">
+              <dt data-text="bdCapitalBase">Capital base (Kapitalunderlag)</dt>
+              <dd id="bdCapitalBase" class="num" dir="ltr">500 000 kr</dd>
+            </div>
+            <div class="bk-row">
+              <dt data-text="bdTaxFree">Tax-free floor (Grundnivå)</dt>
+              <dd id="bdTaxFree" class="num ok-text" dir="ltr">−300 000 kr</dd>
+            </div>
+            <div class="bk-row">
+              <dt data-text="bdTaxableBase">Taxable base (Beskattningsbart)</dt>
+              <dd id="bdTaxableBase" class="num" dir="ltr">200 000 kr</dd>
+            </div>
+            <div class="bk-row">
+              <dt id="bdSchablonLabel">Imputed income (Schablonintäkt 3.55%)</dt>
+              <dd id="bdSchablonIntakt" class="num" dir="ltr">7 100 kr</dd>
+            </div>
+          </dl>
+
+          <div class="insight-grid">
+            <div class="insight-box">
+              <span class="insight-title" data-text="compareHeading">2025 vs 2026 impact</span>
+              <div class="compare-rows num" dir="ltr">
+                <div class="cmp-line"><span id="cmp2025Label">2025 (150k free · 0.888%)</span><strong id="cmp2025Val">3 108 kr</strong></div>
+                <div class="cmp-line"><span id="cmp2026Label">2026 (300k free · 1.065%)</span><strong id="cmp2026Val">2 130 kr</strong></div>
+              </div>
+              <p id="compareDelta" class="compare-delta"></p>
+            </div>
+
+            <div class="insight-box">
+              <span class="insight-title" data-text="breakevenHeading">ISK vs Depå (30% capital gains)</span>
+              <p id="breakevenNote" class="breakeven-note"></p>
+            </div>
+          </div>
+
+          <div class="action-row">
+            <button id="shareBtn" type="button" class="btn-primary">
+              <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>
+              <span data-text="shareResult">Share</span>
+            </button>
+            <button id="copySummaryBtn" type="button" class="btn-secondary">
+              <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span data-text="copySummary">Copy summary</span>
+            </button>
+            <button id="printBtn" type="button" class="btn-ghost">
+              <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+              <span data-text="printSheet">Print A4</span>
+            </button>
+          </div>
+        </div>
+
+        <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+      </section>
+    </div>
   </main>
+
   <dialog aria-labelledby="guide">
     <form method="dialog">
-      <h2 id="guide" data-text="help">Help</h2>
+      <h2 id="guide" data-text="help">Help &amp; Tax Rules</h2>
       <button id="close" aria-label="Close">×</button>
     </form>
     <div class="lang-row">
@@ -47,6 +277,19 @@
       <select id="language" aria-label="Language"></select>
     </div>
     <button id="share" type="button" data-text="share">Share</button>
+
+    <section class="help-section">
+      <h3 data-text="rulesHeading">Sweden ISK Tax Rules (2025–2026)</h3>
+      <p data-text="rulesFormulaNote"></p>
+      <p data-text="rulesThresholdNote"></p>
+      <p class="muted-source" dir="ltr" data-text="officialSourceText">Source: Skatteverket (skatteverket.se) &amp; Riksgälden (riksgalden.se)</p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
     <!-- web:install -->
     <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
     <p data-text="browserUpdates"></p>
@@ -68,6 +311,7 @@
     <h3>Android</h3>
     <p data-text="installAndroid"></p>
     <!-- /web:install -->
+
     <footer>
       <p data-text="author"></p>
       <div class="footer-links">
@@ -77,6 +321,10 @@
       </div>
     </footer>
   </dialog>
-  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
 </body>
 </html>

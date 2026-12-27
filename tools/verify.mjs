@@ -9,6 +9,7 @@ import { isAllowedPreviewFile } from './preview.mjs';
 import { validateDirectoryNames } from './directory-names.mjs';
 
 const { messages, detectLanguage } = createRequire(import.meta.url)('../locales.js');
+const calc = createRequire(import.meta.url)('../calc.js');
 const read = file => readFileSync(file,'utf8').replaceAll('\r\n','\n');
 
 test('manual update instructions require a visible update control', () => {
@@ -19,17 +20,93 @@ test('manual update instructions require a visible update control', () => {
   assert.doesNotMatch(read('offline.html'), /data-text="(?:updates|browserUpdates|downloadHelp)"/);
 });
 
-test('18 languages, complete labels and primary language fallback', () => {
-  assert.equal(Object.keys(messages).length,18);
+test('(A) SE region-locked UI supports sv and en with safe fallback and R127 placement', () => {
+  assert.deepEqual(Object.keys(messages).sort(), ['en', 'sv']);
+  const page = read('index.html');
+  assert.match(page, /<html\b[^>]*\bdata-region="SE"/);
+  const headerPart = page.match(/<header\b[\s\S]*?<\/header>/i)?.[0] || '';
+  assert.doesNotMatch(headerPart, /id="language"/);
+  assert.match(page, /<dialog\b[^>]*aria-labelledby="guide"[\s\S]*?id="language"[\s\S]*?<\/dialog>/);
   for (const [lang, t] of Object.entries(messages)) {
-    assert.equal(detectLanguage([lang]),lang);
-    for (const field of Object.keys(messages.en)) assert.ok(t[field]?.trim(),lang+' '+field);
-    for (const [,field] of read('index.html').matchAll(/data-text="([^"]+)"/g)) assert.ok(t[field],field);
+    assert.equal(detectLanguage([lang]), lang);
+    for (const field of Object.keys(messages.en)) assert.ok(t[field]?.trim(), lang + ' ' + field);
+    for (const [, field] of page.matchAll(/data-text="([^"]+)"/g)) assert.ok(t[field], lang + ' missing ' + field);
   }
-  assert.equal(detectLanguage(['pl-PL','pt-BR']),'en');
-  assert.equal(detectLanguage(['zh-Hant-CN']),'zh-TW');
-  assert.equal(detectLanguage(['zh-Hans-HK']),'zh-CN');
-  assert.equal(detectLanguage([], 'fr-CA'),'fr');
+  assert.equal(detectLanguage(['sv-SE', 'en-US']), 'sv');
+  assert.equal(detectLanguage(['sv-FI']), 'sv');
+  assert.equal(detectLanguage(['en-GB', 'sv']), 'en');
+  assert.equal(detectLanguage(['pl-PL', 'sv-SE']), 'en');
+  assert.equal(detectLanguage(['zh-TW', 'sv']), 'en');
+  assert.equal(detectLanguage([], 'sv'), 'sv');
+});
+
+test('LAW_META, Date.UTC reviewDue, integer öre conservation and ISK tax formulas', () => {
+  assert.equal(calc.LAW_META.region, 'SE');
+  assert.equal(calc.LAW_META.taxYear, '2025-2026');
+  assert.ok(calc.LAW_META.reviewDue);
+  assert.ok(calc.LAW_META.authority.includes('Skatteverket'));
+  assert.match(calc.LAW_META.officialUrl, /^https:\/\//);
+
+  // Date.UTC reviewDue boundary
+  assert.equal(calc.isLawReviewDue('2026-12-27'), false);
+  assert.equal(calc.isLawReviewDue('2026-12-31'), false);
+  assert.equal(calc.isLawReviewDue('2027-01-01'), true);
+
+  // 2025 rules: 150k tax-free, SLR 1.96% -> 2.96% -> 0.888%
+  const y25Free = calc.evaluateIsk({ year: 2025, mode: 'quick', directSek: 150_000 }).active;
+  assert.equal(y25Free.taxFreeAppliedOre, 15_000_000);
+  assert.equal(y25Free.taxableBaseOre, 0);
+  assert.equal(y25Free.annualTaxOre, 0);
+  assert.equal(y25Free.isFullyTaxFree, true);
+
+  const y25_500k = calc.evaluateIsk({ year: 2025, mode: 'quick', directSek: 500_000 }).active;
+  assert.equal(y25_500k.taxFreeAppliedOre, 15_000_000);
+  assert.equal(y25_500k.taxableBaseOre, 35_000_000);
+  assert.equal(y25_500k.schablonIntaktOre, 1_036_000); // 10,360 SEK
+  assert.equal(y25_500k.annualTaxOre, 310_800); // 3,108 SEK
+
+  // 2026 rules: 300k tax-free, SLR 2.55% -> 3.55% -> 1.065%
+  const y26Free = calc.evaluateIsk({ year: 2026, mode: 'quick', directSek: 300_000 }).active;
+  assert.equal(y26Free.annualTaxOre, 0);
+  assert.equal(y26Free.isFullyTaxFree, true);
+
+  const y26_500k = calc.evaluateIsk({ year: 2026, mode: 'quick', directSek: 500_000 });
+  assert.equal(y26_500k.active.taxFreeAppliedOre, 30_000_000);
+  assert.equal(y26_500k.active.taxableBaseOre, 20_000_000);
+  assert.equal(y26_500k.active.schablonIntaktOre, 710_000); // 7,100 SEK
+  assert.equal(y26_500k.active.annualTaxOre, 213_000); // 2,130 SEK
+  assert.equal(y26_500k.savings2026Vs2025Ore, 97_800); // 978 SEK saved in 2026
+
+  // Quarterly capital base: (Q1 + Q2 + Q3 + Q4 + deposits) / 4
+  const qRes = calc.evaluateIsk({
+    year: 2026,
+    mode: 'quarterly',
+    q1Sek: 400_000,
+    q2Sek: 400_000,
+    q3Sek: 400_000,
+    q4Sek: 400_000,
+    depositsSek: 400_000
+  });
+  assert.equal(qRes.active.capitalBaseOre, 50_000_000); // 500,000 SEK
+
+  // Other ISK allowance deduction & 1.25% statutory floor
+  const partial = calc.evaluateIsk({
+    year: 2026,
+    mode: 'quick',
+    directSek: 333_333,
+    otherIskUsedSek: 200_000,
+    useCustomSlr: true,
+    customSlrPct: 0.0
+  }).active;
+  assert.equal(partial.taxFreeAppliedOre + partial.taxableBaseOre, partial.capitalBaseOre);
+  assert.equal(partial.taxFreeAppliedOre, 10_000_000);
+  assert.equal(partial.totalAllowanceUsedOre, 30_000_000);
+  assert.equal(partial.allowanceUsedPct, 100);
+  assert.equal(partial.schablonRatePct, 1.25); // statutory 1.25% floor even when SLR = 0%
+
+  // Boundary clamp checks
+  assert.equal(calc.clampSek(-50), 0);
+  assert.equal(calc.clampSek(NaN, 100), 100);
 });
 
 test('one portable file with same version and full license', () => {
@@ -107,9 +184,7 @@ test('Help distinguishes browser and installed updates from fixed offline files'
     assert.ok(t.updates.includes(t.checkUpdate) && t.downloadHelp.includes('HTML'));
     assert.ok(t.updates && t.browserUpdates && t.updates !== t.browserUpdates && t.fixedVersion.includes('HTML'));
   }
-  assert.equal(messages['zh-TW'].checkUpdate,'檢查更新並安裝');
   assert.match(page, /<dialog\b(?:(?!<\/dialog>)[\s\S])*id="update"/);
-  assert.match(messages['zh-TW'].fixedVersion, /即使連網也不會自動更新/);
 });
 
 test('a download keeps the blank HTML for the displayed release', async () => {
@@ -180,7 +255,7 @@ test('only a click checks for updates and work in progress prevents a reload', a
       port.postMessage(10);
     }};
     const navigator = {standalone:true,serviceWorker:{controller:active,register:async () => ({}), ready:Promise.resolve({active})}};
-    runInNewContext(read('site.js'), {document, navigator, messages, RELEASE:'v009', count:busy ? 1 : 0,
+    runInNewContext(read('site.js'), {document, navigator, messages, RELEASE:'v009', isDirtyForUpdate: () => busy,
       matchLanguage:() => null, URLSearchParams, MessageChannel, setTimeout, clearTimeout,
       location:{protocol:'https:', search:'', reload:() => reloads++}});
     assert.equal(hint.dataset.text,'updates');
@@ -200,13 +275,10 @@ test('reserve extra space below the top inset', () => {
   assert.match(css, /--top-gap:\s*[1-9]\d*px/);
 });
 
-test('localized public directory names', t => {
+test('localized public directory names cover all 18 languages', () => {
   const names = JSON.parse(read('tools/directory-names.json'));
-  assert.deepEqual(Object.keys(names).sort(), Object.keys(messages).sort());
-  if (Object.values(names).every(name => name === '')) {
-    return t.skip('Starter only. Fill all 18 names in tools/directory-names.json before publishing.');
-  }
-  validateDirectoryNames(names);
+  assert.equal(Object.keys(names).length, 18);
+  validateDirectoryNames(names, 'se-isk-skatt');
 });
 
 test('browser launches advance independently from installed windows, including offline retries',async()=>{

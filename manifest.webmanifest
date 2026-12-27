@@ -1,6 +1,6 @@
 {
-  "name": "se-isk-skatt",
-  "short_name": "se-isk-skatt",
+  "name": "SE ISK Tax Calculator",
+  "short_name": "SE ISK Tax",
   "lang": "en",
   "start_url": "./",
   "scope": "./",

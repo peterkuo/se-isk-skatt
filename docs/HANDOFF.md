@@ -1,41 +1,55 @@
 # se-isk-skatt 接手紀錄
 
-## 施工前查核與適用條件
+## 專案定位與地區標記
+- **產品名稱**：SE ISK Tax Calculator（中文：瑞典 ISK 投資帳戶標準稅；瑞典語：ISK-skatt kalkylator）
+- **Slug / Repo**：`se-isk-skatt` / `peterkuo/se-isk-skatt`（**待 GH 發布員統一建倉、推送、啟用 Pages 與投遞 directory-queue**）
+- **地區分類**：**(A) 類硬法規／硬格式地區限定 App**，ISO 3166-1 alpha-2 地區代碼：**`SE`**（`index.html` 標註 `data-region="SE"`，公開清單須標記 `data-region="SE"`）。
+- **語系政策**：Beta 期產品內文 UI 提供雙語 `sv` + `en`（首選不支援回退 `en`）；`#language` 依 **R127** 收進「？」頂端，手機頂列維持單行緊湊 ≤ 56px；`tools/directory-names.json` 已填齊全 18 語系簡短名稱並標明瑞典適用地區（轉正式版摘除 `Beta` 前須補齊全 18 語系 UI 與 5 角色假人驗貨）。
+- **目前版本**：`v001 · Beta`（`version.js` 為 `v001`，頁首純文字低調顯示 `v001 · Beta by TaiOne`）。
 
-- 記錄查核日期、規範摘要、上次差異、適用要求及驗收證據。確認主要裝置、必要硬體、公開範圍、行動輸入、高頻手持、實物參考、Siri、多份安裝及啟動設定。
-- 逐項區分不適用、核准特例、暫緩、未驗收。記錄要求編號、原因、核准依據、限制、替代驗收與重新檢討時機。
+## 核心功能與法規常數（`calc.js`）
+- **`LAW_META`（R130）**：`{ region: 'SE', taxYear: '2025-2026', effectiveFrom: '2025-01-01', reviewDue: '2026-12-31', authority: 'Skatteverket & Riksgälden', officialUrl: '...' }`；內建 `isLawReviewDue()` 以 `Date.UTC()` 比對日期，過期時顯示低調黃色警示條 `#lawReviewBanner` 但維持開放試算。
+- **整數 öre 精算（1 SEK = 100 öre）**：
+  - **2025 年**：SLR `1.96%`（2024-11-30）→ Schablonränta `2.96%` → 有效稅率 `0.888%`，免稅門檻 **150,000 SEK**。
+  - **2026 年**：SLR `2.55%`（2025-11-30）→ Schablonränta `3.55%` → 有效稅率 `1.065%`，免稅門檻 **300,000 SEK**。
+  - 法定最低地板 `1.25%`（`MIN_SCHABLON_BPS = 125`）。
+- **雙計算模式與收折例外**：支援「快速試算（Quick estimate）」與「季度公式 `(Q1+Q2+Q3+Q4+Insättningar) ÷ 4`」；「例外與自訂 SLR」預設收折，支援扣除他處 ISK / Kapitalförsäkring / PEPP 已用免稅額及自訂 SLR % 模擬。
+- **結果對比與雙導流**：同屏提供 `2025 vs 2026` 節稅差額與 `ISK vs Depå (30%)` 損益兩平報酬率；`#moreApps` 僅置於「？」底部（R110）；`#shareBtn`／`#mobileShareBtn` 置於主頁結果區並附 `#s=` 隱私片段連結（R053）；支援 A4 乾淨列印（`@media print` 嚴守 `[hidden] { display: none !important; }`）。
 
-## 預覽編號
+## 獨立評審團 2.1 與硬防線驗收結果
+- **評審團 2.1 最終分數**：**94 / 100**（最終複驗輪：0 P0 / 0 P1 / 0 P2，R105 / R110 / R099 / R053 / R127 / R130 / R170 全數 Pass）。
+- **`node tools/prepare-preview.mjs`**：PASS（`v001`，同步產出 `offline.html`）。
+- **`node --test tools/verify.mjs`**：**20/20 PASS**（含 `LAW_META`、`Date.UTC` `reviewDue` 邊界、2025/2026 稅額與整數 öre 守恆、1.25% 下限、`totalAllowanceUsedOre` 合併額度、雙語 `sv`+`en` 回退、18 語 `directory-names.json`、SW 與離線白名單）。
+- **`node C:\projects\webApp\webapp-kit\tools\stability-lint.mjs se-isk-skatt --strict`**：PASS（**0 error, 0 warn**）。
+- **`node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs se-isk-skatt`**：PASS（**8/8 gates**）。
+- **雙端無頭 Edge 實機截圖與列印驗證**：
+  - 桌機 `1280×800`：`shRatio = 1.00`，`headerHeight = 44px`，左右雙欄一屏收盡、零水平溢位。
+  - 手機 `390×844`：Calculator 分頁 `shRatio = 1.00`，Breakdown 分頁 `shRatio = 1.02`，`headerHeight = 46px`（≤ 56px），零水平溢位。
+  - `@media print`（A4）：`lawBanner: none`、`quarterly: none`、`customSlr: none`、雙欄乾淨直印。
 
-使用 node tools/prepare-preview.mjs 預先編號並重建離線檔，記錄正式版與本輪預覽號。反覆預覽、提交、重試及發布均沿用本輪號碼。
+## 公開清單 18 語系一句話自然簡介草稿（R040）
 
-## 歷史版本
+- **en**: Estimate annual Swedish ISK investment tax with the 2025 (150k SEK) and 2026 (300k SEK) tax-free thresholds offline.
+- **zh-TW**: 離線試算瑞典 ISK 投資帳戶 2025 年（15 萬克朗）與 2026 年（30 萬克朗）免稅門檻及年度標準稅。
+- **zh-CN**: 离线试算瑞典 ISK 投资账户 2025 年（15 万克朗）与 2026 年（30 万克朗）免税门槛及年度标准税。
+- **ja**: スウェーデンISK投資口座の2025年（15万SEK）・2026年（30万SEK）非課税枠と標準税をオフライン試算。
+- **ko**: 스웨덴 ISK 투자계좌의 2025년(15만 SEK)·2026년(30만 SEK) 비과세 한도와 연간 표준세를 오프라인으로 계산합니다.
+- **es**: Calcula sin conexión el impuesto anual sueco ISK con los tramos exentos de 2025 (150k SEK) y 2026 (300k SEK).
+- **pt**: Calcule offline o imposto anual sueco ISK com os limites isentos de 2025 (150 mil SEK) e 2026 (300 mil SEK).
+- **fr**: Estimez hors ligne l'impôt annuel suédois ISK avec les seuils exonérés de 2025 (150k SEK) et 2026 (300k SEK).
+- **de**: Berechnen Sie die schwedische ISK-Steuer offline samt Freibeträgen für 2025 (150.000 SEK) und 2026 (300.000 SEK).
+- **it**: Calcola offline l'imposta annuale svedese ISK con le soglie esenti 2025 (150k SEK) e 2026 (300k SEK).
+- **ru**: Офлайн-расчёт шведского налога ISK с необлагаемым порогом 150 тыс. SEK (2025) и 300 тыс. SEK (2026).
+- **tr**: İsveç ISK yatırım hesabının 2025 (150 bin SEK) ve 2026 (300 bin SEK) vergisiz eşiklerini çevrimdışı hesaplayın.
+- **ar**: احسب ضريبة حساب ISK السويدي السنوية دون اتصال مع حد الإعفاء لعامي 2025 (150 ألف) و2026 (300 ألف كرونة).
+- **hi**: स्वीडन ISK निवेश खाता कर और 2025 (1.5 लाख SEK) व 2026 (3 लाख SEK) कर-मुक्त सीमा का ऑफ़लाइन अनुमान लगाएं।
+- **bn**: সুইডেন ISK বিনিয়োগ কর এবং ২০২৫ (১৫০k SEK) ও ২০২৬ (৩০০k SEK) করমুক্ত সীমা অফলাইনে হিসাব করুন।
+- **id**: Hitung estimasi pajak tahunan ISK Swedia secara luring beserta batas bebas pajak 2025 (150k) dan 2026 (300k SEK).
+- **vi**: Ước tính ngoại tuyến thuế tài khoản ISK Thụy Điển với ngưỡng miễn thuế 2025 (150k SEK) và 2026 (300k SEK).
+- **th**: คำนวณภาษีบัญชีลงทุน ISK ของสวีเดนแบบออฟไลน์ พร้อมเกณฑ์ยกเว้นภาษีปี 2025 (150k SEK) และ 2026 (300k SEK)
 
-- 「？」→「歷史版本」按需讀取 history/index.json。先列最近三個較舊版本，可展開全部。開啟另分頁並只傳語言，下載相同的固定 HTML。各版本儲存鍵分開，不替換目前頁面或安裝版本，不快取整套歷史檔。
-- 發布前確認前次遠端提交對應成功發布的版本。tools/publish.mjs 在確認預覽號後以 tools/history.mjs 擷取該提交的 offline.html、版號與原始授權。首版空清單，往後只補缺版。回補前逐版核對推送或部署紀錄、授權及儲存方式。重大風險版列入 tools/blocked-versions.json，移除索引項目和對應檔案並驗證。
-
-## 正式站瀏覽統計
-
-- 使用 taione 的 GoatCounter，限定正式站 /se-isk-skatt/ 及其 index.html。線上頂層頁面可見時只計一次，僅傳固定路徑、固定標題及隨機防快取值。不載入第三方統計腳本。此設定取代先前統計相關紀錄，搜尋驗證維持原狀。
-- 執行 node --test tools/verify.mjs 檢查私人參數隔離及離線、預覽、其他路徑不計數。發布時另核對正式請求，後台收件須獨立確認。
-
-## 共用測試清單
-
-依 webapp-kit 的 publishing.md 把 se-isk-skatt 登記到所有 App 共用的 webApps.html。測試及發布後刷新該列，確認 Local 和 GitHub Pages 連結及版本。此處記錄是否已同步，私人網路位址只留在本機。
-
-## GitHub 公開目錄與頂端驗收
-
-- 填妥並核對 tools/directory-names.json 的 18 語系當地名稱，繁簡中文均須含中文。記錄各語系顯示與搜尋驗收。發布後記錄自動登錄結果、正式連結、目錄版號與 README 來源連結。只登錄公開網站，清單本身不自列。
-- 記錄重要控制項相對安全區的額外間距、手機和平板直橫向瀏覽器與主畫面頂端清晰度。分開記錄模擬與實機結果。
-
-## 專案狀態
-
-- 依 design.md 記錄螢幕鍵盤遮擋與捲動的實機結果、模擬結果及待測項目。以電腦和實體鍵盤為主時，記錄另行確認的行動輸入範圍。
-
-- 擬真工具記錄參考來源、機型與使用場景，分開記錄實物行為、經確認的數位延伸、調整原因及待討論事項。
-
-- 初始狀態為本機計數器示範。接下來實作真正的產品、各語系、正式圖示、功能測試與公開說明。
-- 執行指令見 README.md。主畫面圖示由 tools/icons.mjs 首次產生，後續切勿覆蓋自訂圖示。offline.html 由建置工具產生，須與來源一起提交。
-- GitHub 擁有者、可見性、Pages 網址、英文 About、SEO、網站地圖、GoatCounter、Google 驗證均待該產品確認。不要沿用其他網站的帳號、憑證或驗證碼。
-- 記錄使用者決策、共用規則變更、已執行的自動測試、模擬、實機驗證與待辦。依已確認的裝置與功能範圍驗收 iOS、iPadOS、Android、桌面、主畫面啟動、單檔下載及斷網重開。
-- 分別記錄瀏覽器每次開啟自動查版、獨立安裝版問號手動更新、快取隔離、單檔不更新、離線、失敗回復和各語系說明的驗收結果。不可在使用中強制重載。
+## GitHub 儲存庫、Pages 與發布狀態
+- **本機 Git**：已初始化 `main` 分支並完成乾淨本機提交（`v001 · Beta`）。
+- **待辦（GH 單線解耦）**：**待 GH 發布員統一建倉（`peterkuo/se-isk-skatt`，Public）、推送 `main`、啟用 GitHub Pages（`main` `/` 根目錄）與投遞 `directory-queue`（標註 `data-region="SE"`、`Beta` 標籤）**。
+- **預計 Pages 正式網址**：`https://peterkuo.github.io/se-isk-skatt/`
+- **Local 測試清單**：已透過 `catalog.mjs --add se-isk-skatt "SE ISK Tax Calculator"` 登記。

@@ -22,4 +22,9 @@
 
 ## 本專案特有需求
 
-由接手 AI 依需求填入。
+- **地區分類**：**(A) 類硬法規地區限定 App**，ISO 3166-1 alpha-2 代碼 `data-region="SE"`（Sweden / 瑞典）。
+- **核心範圍**：瑞典 Investeringssparkonto（ISK）2025（150,000 SEK 免稅門檻、SLR 1.96% → 2.96% → 0.888%）與 2026（300,000 SEK 免稅門檻、SLR 2.55% → 3.55% → 1.065%）年度標準稅（Schablonskatt = 30% × Schablonintäkt）試算、季度資本基數 `(Q1+Q2+Q3+Q4+Insättningar)/4` 與 Depå 損益兩平比較。
+- **語系政策**：Beta 期雙語 `[sv, en]`（首選不支援回退 `en`），`#language` 依 **R127** 收折於「？」頂端，嚴禁置於 `<header>`；轉正式版（摘除 `Beta`）前須補齊全 18 語系 UI 與 5 角色假人驗貨。
+- **法規常數與防呆**：`calc.js` 導出 `LAW_META`（`region: 'SE'`, `taxYear: '2025-2026'`, `reviewDue: '2026-12-31'`）並以 `Date.UTC()` 控制跨年度黃條 `#lawReviewBanner`；所有金額以整數 öre（1 SEK = 100 öre）運算確保零尾差。
+- **雙導流與列印**：`#moreApps` 僅置於「？」底部；`#shareBtn`／`#mobileShareBtn` 依 R053 置於主頁結果區；`@media screen` 與 `@media print` 皆嚴守 `[hidden] { display: none !important; }` 確保 A4 直印零洩漏。
+- **發布狀態**：`v001 · Beta` 本機已完成乾淨提交，**待 GH 發布員統一建倉（`peterkuo/se-isk-skatt`）、推送 `main`、啟用 Pages 與投遞 `directory-queue`**。
