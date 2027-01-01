@@ -3,6 +3,7 @@
 const el = id => document.getElementById(id);
 const storageKey = 'se-isk-skatt.language';
 const stateKey = 'se-isk-skatt.state.v1';
+const stateV2Key = 'se-isk-skatt.state.v2';
 const language = el('language');
 const dialog = document.querySelector('dialog');
 const toast = el('toast');
@@ -23,11 +24,75 @@ const DEFAULT_STATE = Object.freeze({
   customSlrPct: 2.55
 });
 
+const FIELD_META = Object.freeze([
+  { id: 'directAmount', key: 'directSek', kind: 'sek', scope: 'quick' },
+  { id: 'q1Input', key: 'q1Sek', kind: 'sek', scope: 'quarterly' },
+  { id: 'q2Input', key: 'q2Sek', kind: 'sek', scope: 'quarterly' },
+  { id: 'q3Input', key: 'q3Sek', kind: 'sek', scope: 'quarterly' },
+  { id: 'q4Input', key: 'q4Sek', kind: 'sek', scope: 'quarterly' },
+  { id: 'depositsInput', key: 'depositsSek', kind: 'sek', scope: 'quarterly' },
+  { id: 'otherIskInput', key: 'otherIskUsedSek', kind: 'sek', scope: 'always' },
+  { id: 'customSlrInput', key: 'customSlrPct', kind: 'slr', scope: 'customSlr' }
+]);
+
+const RETRACTED_IDS = Object.freeze([
+  'annualTaxOutput', 'mobileTaxOutput', 'allowancePctLabel',
+  'bdCapitalBase', 'bdTaxFree', 'bdTaxableBase', 'bdSchablonIntakt',
+  'cmp2025Val', 'cmp2026Val', 'compareDelta', 'breakevenNote', 'computedBaseValue'
+]);
+
+const ACTION_BTN_IDS = Object.freeze(['mobileShareBtn', 'shareBtn', 'copySummaryBtn', 'printBtn']);
+
+function isValidStateV2(s) {
+  if (!s || typeof s !== 'object' || s.schemaVersion !== 2) return false;
+  if (![2025, 2026].includes(s.year) || !['quick', 'quarterly'].includes(s.mode)) return false;
+  for (const key of ['directSek', 'q1Sek', 'q2Sek', 'q3Sek', 'q4Sek', 'depositsSek', 'otherIskUsedSek']) {
+    const n = s[key];
+    if (typeof n !== 'number' || !Number.isInteger(n) || n < 0 || n > MAX_SEK) return false;
+  }
+  return typeof s.useCustomSlr === 'boolean' &&
+    typeof s.customSlrPct === 'number' && Number.isFinite(s.customSlrPct) &&
+    s.customSlrPct >= 0 && s.customSlrPct <= 25;
+}
+
+function toV2Record(cfg) {
+  return { ...normalizeConfig(cfg), schemaVersion: 2 };
+}
+
+const stateStore = CalculatorKit.createRevisionSafeStorage({
+  appId: 'se-isk-skatt',
+  legacyKey: stateKey,
+  v2Key: stateV2Key,
+  targetSchemaVersion: 2,
+  defaultState: toV2Record(DEFAULT_STATE),
+  validateV2: isValidStateV2,
+  transformV1ToV2: raw => {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    return toV2Record(raw);
+  },
+  projectV2ToV1: v2 => ({ lossless: true, v1State: { ...normalizeConfig(v2), schemaVersion: 1 } })
+});
+
+// Draft map tracks raw unaccepted input strings (id -> raw string) without silent clamping or overwriting.
+const drafts = new Map();
+let pendingHashWarning = false;
 let state = loadState();
 let lastUndoSnapshot = null;
 let toastTimer = 0;
 
+function isFieldActive(meta) {
+  if (meta.scope === 'quick') return state.mode === 'quick';
+  if (meta.scope === 'quarterly') return state.mode === 'quarterly';
+  if (meta.scope === 'customSlr') return state.useCustomSlr;
+  return true;
+}
+
+function activeDraftErrors() {
+  return FIELD_META.filter(m => isFieldActive(m) && drafts.has(m.id));
+}
+
 function isDirtyForUpdate() {
+  if (activeDraftErrors().length > 0) return true;
   return JSON.stringify(state) !== JSON.stringify(normalizeConfig(DEFAULT_STATE));
 }
 
@@ -57,6 +122,11 @@ function showToast(message, options = {}) {
   }, durationMs);
 }
 
+function parseMetaRaw(meta, raw) {
+  if (meta.kind === 'slr') return parseSlrInputStrict(raw);
+  return parseSekInputStrict(raw);
+}
+
 function decodeHashState() {
   try {
     const hash = String(location.hash || '');
@@ -65,16 +135,34 @@ function decodeHashState() {
     const next = { ...DEFAULT_STATE };
     if (params.has('y')) next.year = Number(params.get('y'));
     if (params.has('m')) next.mode = params.get('m') === 'q' ? 'quarterly' : 'quick';
-    if (params.has('d')) next.directSek = Number(params.get('d'));
-    if (params.has('q1')) next.q1Sek = Number(params.get('q1'));
-    if (params.has('q2')) next.q2Sek = Number(params.get('q2'));
-    if (params.has('q3')) next.q3Sek = Number(params.get('q3'));
-    if (params.has('q4')) next.q4Sek = Number(params.get('q4'));
-    if (params.has('dep')) next.depositsSek = Number(params.get('dep'));
-    if (params.has('oth')) next.otherIskUsedSek = Number(params.get('oth'));
+    const hashMap = [
+      ['d', 'directAmount', 'directSek', 'sek'],
+      ['q1', 'q1Input', 'q1Sek', 'sek'],
+      ['q2', 'q2Input', 'q2Sek', 'sek'],
+      ['q3', 'q3Input', 'q3Sek', 'sek'],
+      ['q4', 'q4Input', 'q4Sek', 'sek'],
+      ['dep', 'depositsInput', 'depositsSek', 'sek'],
+      ['oth', 'otherIskInput', 'otherIskUsedSek', 'sek']
+    ];
+    for (const [param, fieldId, key, kind] of hashMap) {
+      if (!params.has(param)) continue;
+      const raw = params.get(param);
+      const parsed = parseMetaRaw({ kind }, raw);
+      if (parsed.status === 'ok') next[key] = Number(parsed.value);
+      else {
+        drafts.set(fieldId, raw);
+        pendingHashWarning = true;
+      }
+    }
     if (params.has('slr')) {
       next.useCustomSlr = true;
-      next.customSlrPct = Number(params.get('slr'));
+      const rawSlr = params.get('slr');
+      const parsed = parseSlrInputStrict(rawSlr);
+      if (parsed.status === 'ok') next.customSlrPct = Number(parsed.normalized);
+      else {
+        drafts.set('customSlrInput', rawSlr);
+        pendingHashWarning = true;
+      }
     }
     return normalizeConfig(next);
   } catch {
@@ -105,11 +193,8 @@ function loadState() {
   const fromHash = decodeHashState();
   if (fromHash) return fromHash;
   try {
-    const raw = localStorage.getItem(stateKey);
-    if (!raw) return normalizeConfig(DEFAULT_STATE);
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object') return normalizeConfig(DEFAULT_STATE);
-    return normalizeConfig(parsed);
+    const loaded = stateStore.load();
+    return normalizeConfig(loaded.state || DEFAULT_STATE);
   } catch {
     return normalizeConfig(DEFAULT_STATE);
   }
@@ -117,7 +202,7 @@ function loadState() {
 
 function saveState() {
   try {
-    localStorage.setItem(stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
+    stateStore.save(toV2Record(state));
   } catch {}
 }
 
@@ -208,7 +293,6 @@ language.onchange = () => {
 window.addEventListener('languagechange', () => { if (!choice) translate(); });
 el('help').onclick = () => dialog.showModal();
 
-// Mobile tab switching
 const tabCalc = el('tabCalc');
 const tabBreakdown = el('tabBreakdown');
 const panelCalc = el('panelCalc');
@@ -225,6 +309,7 @@ tabCalc.onclick = () => setActiveTab('calc');
 tabBreakdown.onclick = () => setActiveTab('breakdown');
 
 function buildSummaryText() {
+  if (activeDraftErrors().length > 0) return '';
   const code = currentLang();
   const t = messages[code];
   const res = evaluateIsk(state);
@@ -268,15 +353,16 @@ async function copyText(text, successMsg, failMsg) {
 }
 
 async function handleShare(withSummary = true) {
+  if (withSummary && activeDraftErrors().length > 0) return;
   const code = currentLang();
   const t = messages[code];
-  const url = encodeShareUrl();
+  const url = withSummary ? encodeShareUrl() : (location.origin + location.pathname);
   const title = document.title;
   const text = withSummary ? buildSummaryText() : title;
-  const payload = url ? `${text}\n${url}` : text;
+  const payload = url && /^https?:$/.test(location.protocol) ? `${text}\n${url}` : text;
   if (typeof navigator.share === 'function') {
     try {
-      await navigator.share(url ? { title, text, url } : { title, text });
+      await navigator.share(url && /^https?:$/.test(location.protocol) ? { title, text, url } : { title, text });
       return;
     } catch (err) {
       if (err && err.name === 'AbortError') return;
@@ -289,26 +375,55 @@ el('share').onclick = () => handleShare(false);
 el('shareBtn').onclick = () => handleShare(true);
 el('mobileShareBtn').onclick = () => handleShare(true);
 el('copySummaryBtn').onclick = () => {
+  if (activeDraftErrors().length > 0) return;
   const t = messages[currentLang()];
   copyText(buildSummaryText(), t.copied, t.copyFallback);
 };
 el('printBtn').onclick = () => {
+  if (activeDraftErrors().length > 0) return;
   if (typeof window.print === 'function') window.print();
 };
 
 function syncNumericInput(id, value) {
   const node = el(id);
-  if (node && document.activeElement !== node) node.value = String(value);
+  if (!node || document.activeElement === node) return;
+  node.value = drafts.has(id) ? drafts.get(id) : String(value);
+}
+
+function renderFieldErrors(t) {
+  for (const meta of FIELD_META) {
+    const input = el(meta.id);
+    if (!input) continue;
+    const errId = meta.id + 'DraftError';
+    const box = input.parentElement;
+    const hasErr = isFieldActive(meta) && drafts.has(meta.id);
+    if (!hasErr) {
+      document.getElementById(errId)?.remove();
+      input.removeAttribute('aria-invalid');
+      input.removeAttribute('aria-errormessage');
+      box?.classList.remove('is-invalid');
+      continue;
+    }
+    input.setAttribute('aria-invalid', 'true');
+    input.setAttribute('aria-errormessage', errId);
+    box?.classList.add('is-invalid');
+    const msg = meta.kind === 'slr' ? t.errSlrRange : t.errSekRange;
+    let note = document.getElementById(errId);
+    if (!note) {
+      note = document.createElement('small');
+      note.id = errId;
+      note.className = 'field-error';
+      note.setAttribute('role', 'alert');
+      box?.insertAdjacentElement('afterend', note);
+    }
+    note.textContent = msg;
+  }
 }
 
 function render() {
   const code = currentLang();
   const t = messages[code];
-  const res = evaluateIsk(state);
-  state = res.config;
-  const a = res.active;
-
-  el('lawReviewBanner').hidden = !res.reviewDue;
+  const isQuarterly = state.mode === 'quarterly';
 
   for (const btn of document.querySelectorAll('[data-year]')) {
     btn.setAttribute('aria-pressed', String(Number(btn.dataset.year) === state.year));
@@ -316,26 +431,57 @@ function render() {
   for (const btn of document.querySelectorAll('[data-mode]')) {
     btn.setAttribute('aria-pressed', String(btn.dataset.mode === state.mode));
   }
-
-  const isQuarterly = state.mode === 'quarterly';
   el('quickGroup').hidden = isQuarterly;
   el('quarterlyGroup').hidden = !isQuarterly;
+
+  for (const meta of FIELD_META) syncNumericInput(meta.id, state[meta.key]);
+  el('customSlrToggle').checked = state.useCustomSlr;
+  el('customSlrBox').hidden = !state.useCustomSlr;
+
+  renderFieldErrors(t);
+
+  const hasInvalid = activeDraftErrors().length > 0;
+  for (const id of ACTION_BTN_IDS) {
+    const b = el(id);
+    if (b) b.disabled = hasInvalid;
+  }
+  el('panelBreakdown')?.classList.toggle('is-retracted', hasInvalid);
+  document.querySelector('.mobile-result-strip')?.classList.toggle('is-retracted', hasInvalid);
+
+  el('heroLabel').textContent = t.heroLabel.replaceAll('{year}', String(state.year));
+  el('mobileHeroLabel').textContent = t.mobileHeroLabel.replaceAll('{year}', String(state.year));
+
+  if (hasInvalid) {
+    el('lawReviewBanner').hidden = !isLawReviewDue();
+    for (const btn of document.querySelectorAll('[data-preset]')) {
+      btn.setAttribute('aria-pressed', 'false');
+    }
+    CalculatorKit.retractDerivedOutputs(RETRACTED_IDS, { placeholder: '—' });
+    for (const pid of ['statusPill', 'mobileStatusPill']) {
+      const p = el(pid);
+      p.textContent = t.pillInvalid;
+      p.classList.remove('is-free');
+      p.classList.add('is-invalid');
+    }
+    el('subMetric').textContent = t.subInvalid;
+    el('mobileTaxSub').textContent = t.subInvalid;
+    el('allowanceBar').style.width = '0%';
+    el('allowanceMeterLabel').textContent = t.allowanceMeterLabel
+      .replaceAll('{used}', '—')
+      .replaceAll('{limit}', formatShortSek(TAX_YEARS[state.year].taxFreeSek, code));
+    return;
+  }
 
   for (const btn of document.querySelectorAll('[data-preset]')) {
     const val = Number(btn.dataset.preset);
     btn.setAttribute('aria-pressed', String(!isQuarterly && state.directSek === val));
   }
 
-  syncNumericInput('directAmount', state.directSek);
-  syncNumericInput('q1Input', state.q1Sek);
-  syncNumericInput('q2Input', state.q2Sek);
-  syncNumericInput('q3Input', state.q3Sek);
-  syncNumericInput('q4Input', state.q4Sek);
-  syncNumericInput('depositsInput', state.depositsSek);
-  syncNumericInput('otherIskInput', state.otherIskUsedSek);
-  syncNumericInput('customSlrInput', state.customSlrPct);
-  el('customSlrToggle').checked = state.useCustomSlr;
-  el('customSlrBox').hidden = !state.useCustomSlr;
+  const res = evaluateIsk(state);
+  state = res.config;
+  const a = res.active;
+
+  el('lawReviewBanner').hidden = !res.reviewDue;
   el('computedBaseValue').textContent = formatSekFromOre(a.capitalBaseOre, code);
 
   const limitStr = formatShortSek(Math.round(a.taxFreeLimitOre / 100), code);
@@ -344,18 +490,16 @@ function render() {
   const effText = formatPct(a.effectiveTotalRatePct, code, 2);
   const pillText = (a.isFullyTaxFree ? t.pillTaxFree : t.pillTaxable).replaceAll('{limit}', limitStr);
 
-  el('heroLabel').textContent = t.heroLabel.replaceAll('{year}', String(a.year));
-  el('mobileHeroLabel').textContent = t.mobileHeroLabel.replaceAll('{year}', String(a.year));
-  el('statusPill').textContent = pillText;
-  el('mobileStatusPill').textContent = pillText;
-  el('statusPill').classList.toggle('is-free', a.isFullyTaxFree);
-  el('mobileStatusPill').classList.toggle('is-free', a.isFullyTaxFree);
+  for (const pid of ['statusPill', 'mobileStatusPill']) {
+    const p = el(pid);
+    p.textContent = pillText;
+    p.classList.remove('is-invalid');
+    p.classList.toggle('is-free', a.isFullyTaxFree);
+  }
 
   el('annualTaxOutput').textContent = taxText;
   el('mobileTaxOutput').textContent = taxText;
-  const sub = t.subMonthly
-    .replaceAll('{monthly}', monthlyText)
-    .replaceAll('{eff}', effText);
+  const sub = t.subMonthly.replaceAll('{monthly}', monthlyText).replaceAll('{eff}', effText);
   el('subMetric').textContent = sub;
   el('mobileTaxSub').textContent = sub;
 
@@ -393,40 +537,43 @@ function render() {
   }
 
   const beNode = el('breakevenNote');
-  if (a.isFullyTaxFree) {
-    beNode.textContent = t.breakevenFree.replaceAll('{limit}', limitStr);
-  } else {
-    beNode.textContent = t.breakevenRate.replaceAll('{rate}', formatPct(a.breakEvenReturnPct, code, 2));
-  }
+  beNode.textContent = a.isFullyTaxFree
+    ? t.breakevenFree.replaceAll('{limit}', limitStr)
+    : t.breakevenRate.replaceAll('{rate}', formatPct(a.breakEvenReturnPct, code, 2));
 }
 
-function parseLooseNumber(raw) {
-  const cleaned = String(raw ?? '').replaceAll(' ', '').replaceAll('\u00a0', '').replaceAll(',', '.');
-  if (!cleaned) return 0;
-  const n = Number(cleaned);
-  return Number.isFinite(n) ? n : null;
-}
-
-function bindNumericInput(id, key, parser = parseLooseNumber) {
-  const node = el(id);
+function bindNumericInput(meta) {
+  const node = el(meta.id);
   if (!node) return;
   node.addEventListener('input', () => {
-    const val = parser(node.value);
-    if (val === null) return;
-    state = normalizeConfig({ ...state, [key]: val });
-    saveState();
+    const parsed = parseMetaRaw(meta, node.value);
+    if (parsed.status === 'ok') {
+      drafts.delete(meta.id);
+      const nextVal = meta.kind === 'slr' ? Number(parsed.normalized) : Number(parsed.value);
+      state = normalizeConfig({ ...state, [meta.key]: nextVal });
+      saveState();
+    } else {
+      drafts.set(meta.id, node.value);
+    }
     render();
   });
   node.addEventListener('blur', () => {
-    node.value = String(state[key]);
+    if (drafts.has(meta.id)) {
+      node.value = drafts.get(meta.id);
+      return;
+    }
+    node.value = String(state[meta.key]);
   });
 }
+
+for (const meta of FIELD_META) bindNumericInput(meta);
 
 for (const btn of document.querySelectorAll('[data-year]')) {
   btn.onclick = () => {
     const nextYear = Number(btn.dataset.year);
     const nextSlr = state.useCustomSlr ? state.customSlrPct : TAX_YEARS[nextYear].slrBps / 100;
     state = normalizeConfig({ ...state, year: nextYear, customSlrPct: nextSlr });
+    if (!state.useCustomSlr) drafts.delete('customSlrInput');
     saveState();
     render();
   };
@@ -442,20 +589,12 @@ for (const btn of document.querySelectorAll('[data-mode]')) {
 
 for (const btn of document.querySelectorAll('[data-preset]')) {
   btn.onclick = () => {
+    drafts.delete('directAmount');
     state = normalizeConfig({ ...state, mode: 'quick', directSek: Number(btn.dataset.preset) });
     saveState();
     render();
   };
 }
-
-bindNumericInput('directAmount', 'directSek');
-bindNumericInput('q1Input', 'q1Sek');
-bindNumericInput('q2Input', 'q2Sek');
-bindNumericInput('q3Input', 'q3Sek');
-bindNumericInput('q4Input', 'q4Sek');
-bindNumericInput('depositsInput', 'depositsSek');
-bindNumericInput('otherIskInput', 'otherIskUsedSek');
-bindNumericInput('customSlrInput', 'customSlrPct');
 
 el('customSlrToggle').onchange = () => {
   state = normalizeConfig({ ...state, useCustomSlr: el('customSlrToggle').checked });
@@ -465,6 +604,7 @@ el('customSlrToggle').onchange = () => {
 
 el('loadSampleBtn').onclick = () => {
   lastUndoSnapshot = { ...state };
+  drafts.clear();
   state = normalizeConfig(DEFAULT_STATE);
   saveState();
   render();
@@ -473,6 +613,7 @@ el('loadSampleBtn').onclick = () => {
 
 el('resetBtn').onclick = () => {
   lastUndoSnapshot = { ...state };
+  drafts.clear();
   state = normalizeConfig({
     ...DEFAULT_STATE,
     year: state.year,
@@ -494,6 +635,7 @@ el('resetBtn').onclick = () => {
 if (undoBtn) {
   undoBtn.onclick = () => {
     if (!lastUndoSnapshot) return;
+    drafts.clear();
     state = normalizeConfig(lastUndoSnapshot);
     lastUndoSnapshot = null;
     saveState();
@@ -507,3 +649,7 @@ if (undoBtn) {
 }
 
 translate();
+if (pendingHashWarning) {
+  pendingHashWarning = false;
+  showToast(messages[currentLang()].errHashOutOfRange, { durationMs: 4200 });
+}

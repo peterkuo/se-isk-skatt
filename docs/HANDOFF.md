@@ -5,7 +5,18 @@
 - **Slug / Repo**：`se-isk-skatt` / `peterkuo/se-isk-skatt`（**待 GH 發布員統一建倉、推送、啟用 Pages 與投遞 directory-queue**）
 - **地區分類**：**(A) 類硬法規／硬格式地區限定 App**，ISO 3166-1 alpha-2 地區代碼：**`SE`**（`index.html` 標註 `data-region="SE"`，公開清單須標記 `data-region="SE"`）。
 - **語系政策**：Beta 期產品內文 UI 提供雙語 `sv` + `en`（首選不支援回退 `en`）；`#language` 依 **R127** 收進「？」頂端，手機頂列維持單行緊湊 ≤ 56px；`tools/directory-names.json` 已填齊全 18 語系簡短名稱並標明瑞典適用地區（轉正式版摘除 `Beta` 前須補齊全 18 語系 UI 與 5 角色假人驗貨）。
-- **目前版本**：`v001 · Beta`（`version.js` 為 `v001`，頁首純文字低調顯示 `v001 · Beta by TaiOne`）。
+- **目前版本**：`v002 · Beta`（`version.js` 為 `v002`，頁首純文字低調顯示 `v002 · Beta by TaiOne`；已由手寫引擎無損同位取代為自含 `calculator-kit` v1.1.0 BigInt 描述式架構）。
+
+## v002 `calculator-kit` 同位取代與驗收紀錄（2027-01-01）
+- **R0 法規確認**：`check-law-spec.mjs se-isk-skatt --require-r0-verified` → **PASS**（`R0-VERIFIED`，2 筆官方來源、5 筆手算點驗、2 筆稽核紀錄）；`LAW_META.reviewDue` 維持 `2026-12-31` 未自動順延，依 `2027-01-01` 時鐘自然亮起低調黃色提醒條 `#lawReviewBanner` 且維持開放試算。
+- **核心架構（單庫自含零外部依賴，R236）**：新增 `tools/calculator-kit/descriptor.json`（雙 `ruleSets`：`se-isk-2025` `[2025-01-01, 2026-01-01)`、`se-isk-2026` `[2026-01-01, 2027-01-01)`；2027-01-01 回傳 `notApplicable` 不靜默套舊年）、`tools/oracles/index.json`（10 筆獨立 Oracle＋`amount`/`field`/`boundary`/`comparison` R230 探針）、編譯產出 `calc-kit.js` / `calc-descriptor.js` / `tools/calculator-kit/calculator-kit.lock.json` / `tools/batch-profile.json` / `tools/batch-probes.mjs`；`calc.js` 轉為相容適配層，完整保留原有匯出介面與 `sw.js`／`offline.html` 離線單檔。
+- **Parity Matrix 摘要（零功能閹割）**：所有既有賣點（2025/2026 雙年度、1.25% 下限、快速/季度公式、他處 ISK/KF/PEPP 與自訂 SLR 收折、2025 vs 2026 節稅差與 `1,052,542 SEK` 交叉點、Depå 損益兩平、`sv`+`en` 雙語、`R053` 分享/`#s=`、`R110` `#moreApps`、A4 列印）全數 `preserved` / `improved`；**`SE-ISK-SKATT-P2-001`** 標記 `corrected`（全 8 個數值欄位嚴格驗證、不靜默截斷至十億、保留原輸入顯示本地化 `role="alert"`、衍生結果撤回為 `—` 並停用分享／複製／列印，支援 `1,000,000,000` 上限與錯誤輸入／`#s=` 無損恢復）。
+- **儲存遷移與回退**：保留既有鍵 `se-isk-skatt.language` 與 `se-isk-skatt.state.v1`，接入 `CalculatorKit.createRevisionSafeStorage` 無損遷移至 `se-isk-skatt.state.v2` 並維持 `v1` 鏡像，通過升級 → 修改 → 回退 → 再升級演練與 Chrome 實機 `v1`→`v2` 驗證。
+- **全套驗收結果**：
+  - 三方對拍（舊引擎 × 新引擎 × 獨立 Oracle）：**10,500 / 10,500 PASS**（`42,000` 項守恆／邊界不變量全過，0 退步、0 未決差異）＋季度重排 50 組變形測試 PASS＋動態 M14（拔除 `comparisons` 探針於編譯期攔截）PASS。
+  - `node --test tools/verify.mjs`：**20/20 PASS**（含 `evaluateIskStrict` 與 2027 rollover 新測試）。
+  - `verify-calc-app.mjs se-isk-skatt --require-law-spec --smoke`：**PASS**（10 Oracles、7 R230 probes、`stability-lint --strict` **0 error / 0 warn**、`stability-smoke` **8/8 gates**）。
+  - Chrome CDP 雙端實測與截圖自評（評審團 2.1）：**95 / 100**（0 P0 / 0 P1 / 0 P2；桌機 `1280×800` `scrollHeight=800` `header=44px`、手機 `390×844` `header=46px` Calc/Breakdown 主要控制項完整落入首屏，A4 `@media print` 隱藏 `[hidden]`，離線 `file://offline.html` 通過）。
 
 ## 核心功能與法規常數（`calc.js`）
 - **`LAW_META`（R130）**：`{ region: 'SE', taxYear: '2025-2026', effectiveFrom: '2025-01-01', reviewDue: '2026-12-31', authority: 'Skatteverket & Riksgälden', officialUrl: '...' }`；內建 `isLawReviewDue()` 以 `Date.UTC()` 比對日期，過期時顯示低調黃色警示條 `#lawReviewBanner` 但維持開放試算。
@@ -61,3 +72,6 @@
 - **正式網址**：https://peterkuo.github.io/se-isk-skatt/
 - **發布版號**：v001
 - **公關佇列**：已透過 `publish-app.mjs se-isk-skatt --sync --queue` 投遞至 `webApps` 待合批收錄。
+
+## v002 發布紀錄（A 軌 `calculator-kit` 同位取代）
+- 已整合並正式取代先前的 `phase6 wave4 SE-ISK-SKATT-P2-001 local_candidate`（以 `calculator-kit` 全 8 欄嚴格驗證與 `—` 撤回機制取代原先單欄 `pending-input` 隱藏補丁）；`v001`（`ab96285`）已封存至 `history/v001.html`。

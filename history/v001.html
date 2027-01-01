@@ -1,0 +1,2125 @@
+<!doctype html>
+<html lang="en" data-region="SE">
+<head>
+  <meta name="robots" content="noindex">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Sweden ISK (Investeringssparkonto) tax-free threshold (150k SEK in 2025 / 300k SEK in 2026) and Schablonskatt (30% × (SLR + 1%)) annual tax estimator. 100% local and offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="SE ISK Tax Calculator (Sweden)">
+  <meta property="og:description" content="Estimate annual Swedish ISK schablonskatt with 2025 (150k SEK) and 2026 (300k SEK) tax-free thresholds offline.">
+  <title>SE ISK Tax Calculator</title>
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --surface-alt: #efece3;
+  --ink: #1f262b;
+  --muted: #56616a;
+  --accent: #1f4b6e;
+  --accent-soft: #e6eef4;
+  --ok: #265c42;
+  --ok-soft: #e6f0ea;
+  --warn: #8a560f;
+  --warn-soft: #fbf2db;
+  --line: #dcd8cc;
+  --radius: 12px;
+  --tap-min: 44px;
+  --top-gap: 32px;
+  font: 100%/1.45 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(28px, 4.5svh, 52px); }
+}
+
+@media (max-height: 500px) {
+  :root { --top-gap: 18px; }
+}
+
+@media (max-width: 600px) {
+  :root { --top-gap: 10px; }
+}
+
+* { box-sizing: border-box; }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media screen {
+  [hidden] { display: none !important; }
+}
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+           max(14px, env(safe-area-inset-right))
+           max(20px, env(safe-area-inset-bottom))
+           max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-content: start;
+}
+
+main {
+  width: min(100%, 66rem);
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: nowrap;
+  min-height: 44px;
+}
+
+.brand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  min-width: 0;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.title-row strong {
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.region-pill {
+  flex: 0 0 auto;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  border: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.meta-line {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  user-select: text;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.law-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--warn-soft);
+  border: 1px solid #e3c88b;
+  color: var(--warn);
+  font-size: 0.84rem;
+  line-height: 1.4;
+}
+
+.banner-ico {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  margin-top: 2px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.print-header { display: none; }
+
+button, select, input, #offline {
+  font: inherit;
+  color: inherit;
+}
+
+button, select, #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-alt);
+  padding: 8px 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: filter 0.12s ease, background-color 0.12s ease, border-color 0.12s ease;
+}
+
+button:active { filter: brightness(0.93); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+#help {
+  flex: 0 0 auto;
+  font-weight: 700;
+  padding: 0 14px;
+}
+
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  background: var(--surface-alt);
+  padding: 4px;
+  border-radius: 14px;
+}
+
+.tabs button {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+  min-height: var(--tap-min);
+  border-radius: 10px;
+  padding: 6px 8px;
+}
+
+.tabs button[aria-selected="true"] {
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: 0 1px 3px #00000014;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  min-width: 0;
+}
+
+.panel {
+  display: none;
+  min-width: 0;
+}
+
+.panel.is-active {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  align-content: start;
+}
+
+@media (min-width: 920px) {
+  .tabs { display: none; }
+  .mobile-result-strip { display: none !important; }
+  .workspace {
+    grid-template-columns: minmax(340px, 430px) minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+  }
+  .panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    align-content: start;
+  }
+  .right-col {
+    position: sticky;
+    top: 14px;
+    max-height: calc(100dvh - 28px);
+    overflow-y: auto;
+  }
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 14px 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+}
+
+.mobile-result-strip {
+  background: var(--surface);
+  gap: 6px;
+  padding: 12px 14px;
+}
+
+.mobile-res-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mobile-res-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.mobile-res-main output {
+  font-size: 1.65rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  line-height: 1.1;
+}
+
+.mobile-res-sub {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.btn-pill {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+  font-size: 0.86rem;
+  font-weight: 600;
+  padding: 8px 12px;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  min-width: 0;
+}
+
+.field-label, .label, .q-cell label {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.field-hint {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.seg-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.seg-btn {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  text-align: start;
+  gap: 2px;
+  background: var(--bg);
+  padding: 8px 10px;
+  min-height: 48px;
+}
+
+.seg-btn.compact {
+  justify-items: center;
+  text-align: center;
+  align-items: center;
+  font-weight: 600;
+  font-size: 0.88rem;
+  min-height: 44px;
+}
+
+.seg-btn strong { font-size: 0.96rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.seg-btn small { font-size: 0.74rem; color: var(--muted); line-height: 1.2; }
+
+.seg-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+.seg-btn[aria-pressed="true"] small { color: #dce8f2; }
+
+.input-box {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0 12px;
+  min-height: var(--tap-min);
+}
+
+.input-box:focus-within {
+  border-color: var(--accent);
+  outline: 2px solid #1f4b6e33;
+}
+
+.input-box input {
+  width: 0;
+  flex: 1 1 0%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 9px 0;
+  min-height: 42px;
+  font-size: 1.02rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+
+.unit-suffix {
+  flex: 0 0 auto;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.preset-btn {
+  flex: 1 1 auto;
+  min-width: 48px;
+  min-height: 44px;
+  padding: 6px 8px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg);
+}
+
+.preset-btn[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.q-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.q-cell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  min-width: 0;
+}
+
+.computed-pill {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.82rem;
+}
+
+.exceptions-box {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+
+.exceptions-box summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.exceptions-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding-top: 8px;
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.check-row input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+  flex: 0 0 auto;
+}
+
+.control-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hero-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.status-pill {
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.status-pill.is-free {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.hero-metric output {
+  display: block;
+  font-size: clamp(1.85rem, 4vw, 2.35rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+  color: var(--ink);
+}
+
+.sub-metric {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.meter-block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+}
+
+.meter-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.bar-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--ok);
+  border-radius: 999px;
+  transition: width 0.16s ease;
+}
+
+.breakdown {
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  border-top: 1px solid var(--line);
+}
+
+.bk-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.9rem;
+}
+
+.bk-row dt { color: var(--muted); min-width: 0; }
+.bk-row dd { margin: 0; font-weight: 700; white-space: nowrap; flex: 0 0 auto; }
+.ok-text { color: var(--ok); }
+
+.insight-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.insight-box {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  align-content: start;
+}
+
+.insight-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.compare-rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+  font-size: 0.82rem;
+}
+
+.cmp-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.cmp-line strong {
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+.compare-delta, .breakeven-note {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--accent);
+  line-height: 1.35;
+}
+
+.compare-delta.is-saved { color: var(--ok); }
+
+.action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.btn-primary, .btn-secondary, .btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.btn-primary {
+  flex: 1 1 8rem;
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.btn-secondary {
+  flex: 1 1 8rem;
+  background: var(--surface-alt);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--muted);
+}
+
+.btn-ico {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.disclaimer {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.45;
+  padding: 0 4px;
+}
+
+@media (max-width: 600px) {
+  .card { padding: 12px 14px; gap: 10px; }
+  .bk-row { padding: 5px 0; }
+  .insight-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .q-grid { grid-template-columns: minmax(0, 1fr); }
+  .action-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  #shareBtn { grid-column: 1 / -1; }
+}
+
+/* Help dialog, install & versions */
+dialog {
+  color: inherit;
+  width: min(92vw, 31rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: #1f262b4d; }
+dialog form {
+  position: sticky;
+  top: -20px;
+  z-index: 2;
+  background: var(--surface);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: -20px 0 4px;
+  padding: 20px 0 8px;
+}
+h2 { margin: 0; }
+h3 { margin: 1rem 0 .25rem; font-size: 1rem; }
+p { margin-top: .25rem; }
+
+.lang-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: .75rem;
+}
+.lang-row select { min-width: 9rem; background: var(--surface-alt); }
+
+#share { display: block; width: 100%; margin-top: .75rem; background: var(--surface-alt); overflow-wrap: anywhere; font-weight: 600; }
+
+.help-section {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.help-section a { color: var(--accent); font-weight: 600; }
+
+#offline { display: block; margin-top: 1rem; text-align: center; text-decoration: none; }
+footer { border-top: 1px solid var(--line); margin-top: 1.5rem; padding-top: 1rem; font-size: .92rem; }
+.footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: .25rem; }
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center; }
+footer a, summary { color: var(--accent); cursor: pointer; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+#update[hidden] { display: none; }
+#update { max-width: 100%; padding: 8px 12px; border-radius: 10px; background: var(--surface-alt); overflow-wrap: anywhere; margin-top: 12px; }
+#update:disabled { opacity: .6; }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: .94rem; }
+#offline { overflow-wrap: anywhere; }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line); overflow-wrap: anywhere; }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer; }
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: .94rem; line-height: 1.5; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: .85rem; color: var(--muted); }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--surface-alt); text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation; }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word; }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer; }
+#versions [hidden] { display: none; }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+#pastVersions a:active { opacity: .72; }
+
+#toast {
+  position: fixed;
+  inset: calc(env(safe-area-inset-top, 0px) + 14px) auto auto 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: .92rem;
+  max-width: min(92vw, 26rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  box-shadow: 0 6px 20px #0003;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .18s ease;
+}
+#toast:not(:popover-open):not(.show) { display: none; }
+#toast:popover-open, #toast.show { opacity: 1; }
+#toast.has-action { pointer-events: auto; }
+#undoBtn[hidden] { display: none; }
+#undoBtn {
+  min-width: auto;
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+@media print {
+  @page { size: A4; margin: 14mm; }
+  [hidden] { display: none !important; }
+  body {
+    padding: 0;
+    background: #fff;
+    color: #000;
+    display: block;
+  }
+  main { width: 100%; max-width: none; }
+  .topbar, .tabs, .mobile-result-strip, .preset-row, .control-actions, .action-row, dialog, #toast {
+    display: none !important;
+  }
+  .print-header {
+    display: block;
+    border-bottom: 2px solid #000;
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+  }
+  .print-header h1 { margin: 0; font-size: 1.25rem; }
+  .print-header p { margin: 2px 0 0; font-size: 0.85rem; color: #333; }
+  .workspace {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .panel { display: grid !important; }
+  .right-col { position: static; max-height: none; overflow: visible; }
+  .card { border-color: #bbb; break-inside: avoid; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle" data-text="appTitle">SE ISK Tax</strong>
+          <span class="region-pill" dir="ltr" data-text="regionBadge">Sweden · ISK</span>
+        </div>
+        <small class="meta-line" dir="ltr"><span id="version">v001</span><span>·</span><span>Beta</span><span>by TaiOne</span></small>
+      </div>
+      <button id="help" type="button" aria-label="Help &amp; Tax Rules" aria-haspopup="dialog">?</button>
+    </header>
+
+    <div id="lawReviewBanner" class="law-banner" role="status" hidden>
+      <svg class="banner-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+      <span data-text="lawReviewBanner">Tax year 2025–2026 rules shown. Please verify the latest Riksgälden SLR &amp; Skatteverket thresholds for newer years.</span>
+    </div>
+
+    <div class="print-header">
+      <h1 data-text="printTitle">SE ISK Tax Estimate (Schablonskatt)</h1>
+      <p id="printMeta" dir="ltr">Sweden (SE) · Inkomstskattelagen 42 kap. 36 § · Skatteverket &amp; Riksgälden</p>
+    </div>
+
+    <nav id="viewTabs" class="tabs" role="tablist" aria-label="Views">
+      <button id="tabCalc" type="button" role="tab" aria-selected="true" aria-controls="panelCalc" data-text="tabCalc">Calculator</button>
+      <button id="tabBreakdown" type="button" role="tab" aria-selected="false" aria-controls="panelBreakdown" data-text="tabBreakdown">Breakdown</button>
+    </nav>
+
+    <div class="workspace">
+      <section id="panelCalc" class="panel is-active" aria-labelledby="tabCalc">
+        <div class="card mobile-result-strip" aria-live="polite">
+          <div class="mobile-res-top">
+            <span id="mobileHeroLabel" class="label">Annual ISK tax (2026)</span>
+            <span id="mobileStatusPill" class="status-pill">Taxable above 300k</span>
+          </div>
+          <div class="mobile-res-main">
+            <output id="mobileTaxOutput" class="num" dir="ltr">2 130 kr</output>
+            <button id="mobileShareBtn" type="button" class="btn-pill">
+              <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>
+              <span data-text="shareResult">Share</span>
+            </button>
+          </div>
+          <div id="mobileTaxSub" class="mobile-res-sub num" dir="ltr">178 kr / mo · 0.43% effective</div>
+        </div>
+
+        <div class="card controls-card">
+          <div class="field">
+            <span class="field-label" data-text="yearLabel">Income year (Inkomstår)</span>
+            <div class="seg-grid" role="group" aria-labelledby="yearGroupLabel">
+              <span id="yearGroupLabel" class="sr-only" data-text="yearLabel">Income year</span>
+              <button type="button" class="seg-btn" data-year="2026" aria-pressed="true">
+                <strong>2026</strong>
+                <small data-text="year2026Sub">300k SEK tax-free · 1.065%</small>
+              </button>
+              <button type="button" class="seg-btn" data-year="2025" aria-pressed="false">
+                <strong>2025</strong>
+                <small data-text="year2025Sub">150k SEK tax-free · 0.888%</small>
+              </button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label" data-text="modeLabel">Capital base method</span>
+            <div class="seg-grid" role="group" aria-labelledby="modeGroupLabel">
+              <span id="modeGroupLabel" class="sr-only" data-text="modeLabel">Capital base method</span>
+              <button type="button" class="seg-btn compact" data-mode="quick" aria-pressed="true" data-text="modeQuick">Quick estimate</button>
+              <button type="button" class="seg-btn compact" data-mode="quarterly" aria-pressed="false" data-text="modeQuarterly">Quarterly (Q1–Q4)</button>
+            </div>
+          </div>
+
+          <div id="quickGroup" class="field">
+            <label for="directAmount" class="field-label" data-text="directAmountLabel">Capital base (Kapitalunderlag, SEK)</label>
+            <div class="input-box">
+              <input id="directAmount" size="1" type="text" inputmode="numeric" autocomplete="off" value="500000" dir="ltr">
+              <span class="unit-suffix" dir="ltr">kr</span>
+            </div>
+            <div id="presetRow" class="preset-row" role="group" aria-label="Preset amounts">
+              <button type="button" class="preset-btn" data-preset="150000" dir="ltr">150k</button>
+              <button type="button" class="preset-btn" data-preset="300000" dir="ltr">300k</button>
+              <button type="button" class="preset-btn" data-preset="500000" dir="ltr">500k</button>
+              <button type="button" class="preset-btn" data-preset="1000000" dir="ltr">1M</button>
+              <button type="button" class="preset-btn" data-preset="2000000" dir="ltr">2M</button>
+            </div>
+            <p class="field-hint" data-text="directHelp">Your average ISK capital base for the year, or switch to Quarterly to compute it from Q1–Q4 + deposits.</p>
+          </div>
+
+          <div id="quarterlyGroup" class="field" hidden>
+            <div class="q-grid">
+              <div class="q-cell">
+                <label for="q1Input" data-text="q1Label">Q1 start (1 Jan)</label>
+                <div class="input-box">
+                  <input id="q1Input" size="1" type="text" inputmode="numeric" autocomplete="off" value="460000" dir="ltr">
+                  <span class="unit-suffix" dir="ltr">kr</span>
+                </div>
+              </div>
+              <div class="q-cell">
+                <label for="q2Input" data-text="q2Label">Q2 start (1 Apr)</label>
+                <div class="input-box">
+                  <input id="q2Input" size="1" type="text" inputmode="numeric" autocomplete="off" value="480000" dir="ltr">
+                  <span class="unit-suffix" dir="ltr">kr</span>
+                </div>
+              </div>
+              <div class="q-cell">
+                <label for="q3Input" data-text="q3Label">Q3 start (1 Jul)</label>
+                <div class="input-box">
+                  <input id="q3Input" size="1" type="text" inputmode="numeric" autocomplete="off" value="510000" dir="ltr">
+                  <span class="unit-suffix" dir="ltr">kr</span>
+                </div>
+              </div>
+              <div class="q-cell">
+                <label for="q4Input" data-text="q4Label">Q4 start (1 Oct)</label>
+                <div class="input-box">
+                  <input id="q4Input" size="1" type="text" inputmode="numeric" autocomplete="off" value="550000" dir="ltr">
+                  <span class="unit-suffix" dir="ltr">kr</span>
+                </div>
+              </div>
+            </div>
+            <div class="q-cell">
+              <label for="depositsInput" data-text="depositsLabel">Deposits &amp; transfers in (Insättningar, SEK)</label>
+              <div class="input-box">
+                <input id="depositsInput" size="1" type="text" inputmode="numeric" autocomplete="off" value="0" dir="ltr">
+                <span class="unit-suffix" dir="ltr">kr</span>
+              </div>
+            </div>
+            <div class="computed-pill">
+              <span data-text="computedBaseLabel">Computed capital base: (Q1+Q2+Q3+Q4+Deposits) ÷ 4</span>
+              <strong id="computedBaseValue" class="num" dir="ltr">500 000 kr</strong>
+            </div>
+          </div>
+
+          <details id="exceptionsDetails" class="exceptions-box">
+            <summary data-text="exceptionsSummary">Exceptions &amp; custom SLR (Other ISK / KF)</summary>
+            <div class="exceptions-body">
+              <div class="field">
+                <label for="otherIskInput" class="field-label" data-text="otherIskLabel">Allowance used by other ISK / KF / PEPP (SEK)</label>
+                <div class="input-box">
+                  <input id="otherIskInput" size="1" type="text" inputmode="numeric" autocomplete="off" value="0" dir="ltr">
+                  <span class="unit-suffix" dir="ltr">kr</span>
+                </div>
+                <p class="field-hint" data-text="otherIskHint">The 150k / 300k SEK tax-free floor is per person across all ISK, endowment insurance (KF), and PEPP accounts combined.</p>
+              </div>
+              <div class="field">
+                <label class="check-row" for="customSlrToggle">
+                  <input id="customSlrToggle" type="checkbox">
+                  <span data-text="customSlrToggle">Simulate custom Statslåneränta (SLR %)</span>
+                </label>
+                <div id="customSlrBox" class="field" hidden>
+                  <label for="customSlrInput" class="field-label" data-text="customSlrLabel">Statslåneränta (SLR, %)</label>
+                  <div class="input-box">
+                    <input id="customSlrInput" size="1" type="text" inputmode="decimal" autocomplete="off" value="2.55" dir="ltr">
+                    <span class="unit-suffix" dir="ltr">%</span>
+                  </div>
+                  <p class="field-hint" data-text="customSlrHint">Statutory schablonränta is max(1.25%, SLR + 1.00%).</p>
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <div class="control-actions">
+            <button id="loadSampleBtn" type="button" class="btn-secondary" data-text="loadSample">Sample (500k)</button>
+            <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="panelBreakdown" class="panel right-col" aria-labelledby="tabBreakdown">
+        <div class="card result-card" aria-live="polite">
+          <div class="hero-head">
+            <span id="heroLabel" class="label">Estimated annual ISK tax (2026)</span>
+            <span id="statusPill" class="status-pill">Taxable above 300k</span>
+          </div>
+
+          <div class="hero-metric">
+            <output id="annualTaxOutput" class="num" dir="ltr">2 130 kr</output>
+          </div>
+          <p id="subMetric" class="sub-metric num" dir="ltr">178 kr / mo · 0.43% effective on total capital</p>
+
+          <div class="meter-block">
+            <div class="meter-top">
+              <span id="allowanceMeterLabel" class="meter-label">Tax-free allowance used</span>
+              <span id="allowancePctLabel" class="meter-pct num" dir="ltr">100%</span>
+            </div>
+            <div class="bar-track" aria-hidden="true">
+              <div id="allowanceBar" class="bar-fill"></div>
+            </div>
+          </div>
+
+          <dl class="breakdown">
+            <div class="bk-row">
+              <dt data-text="bdCapitalBase">Capital base (Kapitalunderlag)</dt>
+              <dd id="bdCapitalBase" class="num" dir="ltr">500 000 kr</dd>
+            </div>
+            <div class="bk-row">
+              <dt data-text="bdTaxFree">Tax-free floor (Grundnivå)</dt>
+              <dd id="bdTaxFree" class="num ok-text" dir="ltr">−300 000 kr</dd>
+            </div>
+            <div class="bk-row">
+              <dt data-text="bdTaxableBase">Taxable base (Beskattningsbart)</dt>
+              <dd id="bdTaxableBase" class="num" dir="ltr">200 000 kr</dd>
+            </div>
+            <div class="bk-row">
+              <dt id="bdSchablonLabel">Imputed income (Schablonintäkt 3.55%)</dt>
+              <dd id="bdSchablonIntakt" class="num" dir="ltr">7 100 kr</dd>
+            </div>
+          </dl>
+
+          <div class="insight-grid">
+            <div class="insight-box">
+              <span class="insight-title" data-text="compareHeading">2025 vs 2026 impact</span>
+              <div class="compare-rows num" dir="ltr">
+                <div class="cmp-line"><span id="cmp2025Label">2025 (150k free · 0.888%)</span><strong id="cmp2025Val">3 108 kr</strong></div>
+                <div class="cmp-line"><span id="cmp2026Label">2026 (300k free · 1.065%)</span><strong id="cmp2026Val">2 130 kr</strong></div>
+              </div>
+              <p id="compareDelta" class="compare-delta"></p>
+            </div>
+
+            <div class="insight-box">
+              <span class="insight-title" data-text="breakevenHeading">ISK vs Depå (30% capital gains)</span>
+              <p id="breakevenNote" class="breakeven-note"></p>
+            </div>
+          </div>
+
+          <div class="action-row">
+            <button id="shareBtn" type="button" class="btn-primary">
+              <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>
+              <span data-text="shareResult">Share</span>
+            </button>
+            <button id="copySummaryBtn" type="button" class="btn-secondary">
+              <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span data-text="copySummary">Copy summary</span>
+            </button>
+            <button id="printBtn" type="button" class="btn-ghost">
+              <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+              <span data-text="printSheet">Print A4</span>
+            </button>
+          </div>
+        </div>
+
+        <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+      </section>
+    </div>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; Tax Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+    <div class="lang-row">
+      <label for="language" data-text="language">Language</label>
+      <select id="language" aria-label="Language"></select>
+    </div>
+    <button id="share" type="button" data-text="share">Share</button>
+
+    <section class="help-section">
+      <h3 data-text="rulesHeading">Sweden ISK Tax Rules (2025–2026)</h3>
+      <p data-text="rulesFormulaNote"></p>
+      <p data-text="rulesThresholdNote"></p>
+      <p class="muted-source" dir="ltr" data-text="officialSourceText">Source: Skatteverket (skatteverket.se) &amp; Riksgälden (riksgalden.se)</p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=se-isk-skatt&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+// (A)-class Sweden-specific app: UI supports Swedish (sv) + English (en).
+// Unsupported primary browser languages fall back to English per webapp-kit/languages.md.
+const messages = {
+  en: {
+    name: 'English',
+    appTitle: 'SE ISK Tax',
+    regionBadge: 'Sweden · ISK',
+    language: 'Language',
+    auto: 'Automatic',
+    help: 'Help & Tax Rules',
+    close: 'Close',
+    lawReviewBanner: 'Tax year 2025–2026 rules shown. Please verify the latest Riksgälden SLR & Skatteverket thresholds for newer years.',
+    tabCalc: 'Calculator',
+    tabBreakdown: 'Breakdown',
+    viewsLabel: 'Views',
+    presetsLabel: 'Preset amounts',
+    yearLabel: 'Income year (Inkomstår)',
+    year2026Sub: '300k SEK tax-free · 1.065%',
+    year2025Sub: '150k SEK tax-free · 0.888%',
+    modeLabel: 'Capital base method',
+    modeQuick: 'Quick estimate',
+    modeQuarterly: 'Quarterly (Q1–Q4)',
+    directAmountLabel: 'Capital base (Kapitalunderlag, SEK)',
+    directHelp: 'Your average ISK capital base for the year, or switch to Quarterly to compute it from Q1–Q4 + deposits.',
+    q1Label: 'Q1 start (1 Jan)',
+    q2Label: 'Q2 start (1 Apr)',
+    q3Label: 'Q3 start (1 Jul)',
+    q4Label: 'Q4 start (1 Oct)',
+    depositsLabel: 'Deposits & transfers in (Insättningar, SEK)',
+    computedBaseLabel: 'Computed capital base: (Q1+Q2+Q3+Q4+Deposits) ÷ 4',
+    exceptionsSummary: 'Exceptions & custom SLR (Other ISK / KF)',
+    otherIskLabel: 'Allowance used by other ISK / KF / PEPP (SEK)',
+    otherIskHint: 'The 150k / 300k SEK tax-free floor is per person across all ISK, endowment insurance (KF), and PEPP accounts combined.',
+    customSlrToggle: 'Simulate custom Statslåneränta (SLR %)',
+    customSlrLabel: 'Statslåneränta (SLR, %)',
+    customSlrHint: 'Statutory schablonränta is max(1.25%, SLR + 1.00%).',
+    loadSample: 'Sample (500k)',
+    reset: 'Reset',
+    resetDone: 'Inputs reset.',
+    sampleLoaded: 'Loaded 500,000 SEK sample.',
+    undo: 'Undo',
+    heroLabel: 'Estimated annual ISK tax ({year})',
+    mobileHeroLabel: 'Annual ISK tax ({year})',
+    pillTaxFree: 'Tax-free (≤ {limit})',
+    pillTaxable: 'Taxable above {limit}',
+    subMonthly: '{monthly} / mo · {eff}% effective on total capital',
+    bdCapitalBase: 'Capital base (Kapitalunderlag)',
+    bdTaxFree: 'Tax-free floor (Grundnivå)',
+    bdTaxableBase: 'Taxable base (Beskattningsbart)',
+    bdSchablonIntakt: 'Imputed income (Schablonintäkt {rate}%)',
+    allowanceMeterLabel: 'Tax-free allowance used ({used} / {limit})',
+    compareHeading: '2025 vs 2026 impact',
+    compare2025: '2025 (150k free · {rate}%)',
+    compare2026: '2026 (300k free · {rate}%)',
+    compareSaved: '2026 saves {delta} vs 2025',
+    compareHigher: '2026 is {delta} higher (higher SLR)',
+    compareEqual: 'Same tax in 2025 and 2026 ({tax})',
+    breakevenHeading: 'ISK vs Depå (30% capital gains)',
+    breakevenFree: '0.00% break-even — completely tax-free up to {limit}!',
+    breakevenRate: 'Break-even return: {rate}% / yr — returns above this beat a standard Depå (30% tax).',
+    copySummary: 'Copy summary',
+    shareResult: 'Share',
+    printSheet: 'Print A4',
+    copied: 'Breakdown copied to clipboard.',
+    copyFallback: 'Copy failed. Please select and copy from screen.',
+    shareCopied: 'Summary & link copied.',
+    shareFailed: 'Unable to share or copy.',
+    disclaimerShort: 'Local estimate only (Sweden 2025–2026 ISK rules · Skatteverket & Riksgälden). Not official tax or legal advice.',
+    printTitle: 'SE ISK Tax Estimate (Schablonskatt)',
+    rulesHeading: 'Sweden ISK Tax Rules (2025–2026)',
+    rulesFormulaNote: 'Annual ISK tax (schablonskatt) = 30% × schablonintäkt. Schablonränta equals Riksgälden Statslåneränta (SLR) on 30 Nov of the prior year + 1.00 percentage point (minimum 1.25%). For 2025: SLR 1.96% → 2.96% imputed → 0.888% tax. For 2026: SLR 2.55% → 3.55% imputed → 1.065% tax.',
+    rulesThresholdNote: 'Tax-free basic level (skattefri grundnivå): 150,000 SEK in 2025 and 300,000 SEK from 2026 per person across total combined savings in ISK, Kapitalförsäkring (KF), and PEPP. Capital base = (Q1 + Q2 + Q3 + Q4 + deposits/transfers in) ÷ 4.',
+    officialSourceText: 'Source: Skatteverket (skatteverket.se) & Riksgälden (riksgalden.se)',
+    regionHeading: 'Applicable Region & Disclaimer',
+    regionNotice: 'Built strictly for Swedish Investeringssparkonto (ISK) tax estimation (Sweden · SE). Calculations run 100% locally in your browser for reference only and do not constitute official tax, legal, or financial advice. Verify final pre-filled figures against Skatteverket and your bank/broker statement.',
+    share: 'Share',
+    moreApps: 'More apps by TaiOne ↗',
+    moreAppsAria: 'More apps by TaiOne (opens in a new tab)',
+    pastTitle: 'Version history',
+    pastCurrent: 'Current version',
+    pastHint: 'Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.',
+    openPast: 'Open',
+    savePast: 'Download',
+    pastAll: 'Show all versions',
+    pastLoading: 'Loading…',
+    pastEmpty: 'No earlier versions available.',
+    pastUnavailable: 'Connect to the internet and reopen version history to retry.',
+    installApple: 'In Safari, tap Share → Add to Home Screen → Add.',
+    installAndroid: 'In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.',
+    download: 'Download offline HTML',
+    browserUpdates: 'Your browser checks for updates when you open this page.',
+    updates: 'To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.',
+    downloadHelp: 'Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.',
+    fixedVersion: 'The HTML file never updates itself, even online. Download it again for a newer version.',
+    author: 'TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.',
+    feedback: 'Report issue / suggestion / wish',
+    checkUpdate: 'Check for updates and install',
+    checking: 'Checking…',
+    latest: 'Already up to date.',
+    updated: 'Update saved. It will apply next time you open the app.',
+    updateFailed: 'Update failed. Try again when online.',
+    summaryTemplate: 'SE ISK Tax Estimate ({year})\nCapital base: {base}\nTax-free floor: {free}\nTaxable base: {taxable}\nSchablonintäkt ({rate}%): {intakt}\nAnnual tax (30%): {tax} ({monthly}/mo · {eff}%)'
+  },
+  sv: {
+    name: 'Svenska',
+    appTitle: 'ISK-skatt kalkylator',
+    regionBadge: 'Sverige · ISK',
+    language: 'Språk',
+    auto: 'Automatiskt',
+    help: 'Hjälp & Skatteregler',
+    close: 'Stäng',
+    lawReviewBanner: 'Regler för inkomstår 2025–2026 visas. Kontrollera aktuella nivåer hos Skatteverket och Riksgälden för nyare år.',
+    tabCalc: 'Kalkyl',
+    tabBreakdown: 'Detaljer',
+    viewsLabel: 'Vyer',
+    presetsLabel: 'Snabbval belopp',
+    yearLabel: 'Inkomstår',
+    year2026Sub: '300 000 kr skattefritt · 1,065 %',
+    year2025Sub: '150 000 kr skattefritt · 0,888 %',
+    modeLabel: 'Beräkningssätt',
+    modeQuick: 'Snabbkalkyl',
+    modeQuarterly: 'Kvartal (Q1–Q4)',
+    directAmountLabel: 'Kapitalunderlag (kr)',
+    directHelp: 'Ange ditt genomsnittliga kapitalunderlag, eller byt till Kvartal för att räkna ut från Q1–Q4 + insättningar.',
+    q1Label: 'Kvartal 1 (1 jan)',
+    q2Label: 'Kvartal 2 (1 apr)',
+    q3Label: 'Kvartal 3 (1 jul)',
+    q4Label: 'Kvartal 4 (1 okt)',
+    depositsLabel: 'Insättningar & inflytt under året (kr)',
+    computedBaseLabel: 'Beräknat kapitalunderlag: (Q1+Q2+Q3+Q4+Insättningar) ÷ 4',
+    exceptionsSummary: 'Undantag & egen SLR (Annat ISK / KF)',
+    otherIskLabel: 'Utnyttjad grundnivå i annat ISK / KF / PEPP (kr)',
+    otherIskHint: 'Den skattefria grundnivån (150 000 / 300 000 kr) gäller totalt per person för alla ISK, kapitalförsäkring och PEPP tillsammans.',
+    customSlrToggle: 'Simulera egen statslåneränta (SLR %)',
+    customSlrLabel: 'Statslåneränta (SLR, %)',
+    customSlrHint: 'Schablonräntan blir lägst 1,25 % (annars SLR + 1,00 %).',
+    loadSample: 'Exempel (500k)',
+    reset: 'Nollställ',
+    resetDone: 'Fälten har nollställts.',
+    sampleLoaded: 'Exempel på 500 000 kr laddat.',
+    undo: 'Ångra',
+    heroLabel: 'Beräknad årlig ISK-skatt ({year})',
+    mobileHeroLabel: 'Årlig ISK-skatt ({year})',
+    pillTaxFree: 'Skattefri (≤ {limit})',
+    pillTaxable: 'Skatt över {limit}',
+    subMonthly: '{monthly} / mån · {eff} % effektiv skatt på kapitalet',
+    bdCapitalBase: 'Kapitalunderlag',
+    bdTaxFree: 'Skattefri grundnivå',
+    bdTaxableBase: 'Beskattningsbart underlag',
+    bdSchablonIntakt: 'Schablonintäkt ({rate} %)',
+    allowanceMeterLabel: 'Utnyttjad grundnivå ({used} / {limit})',
+    compareHeading: 'Jämförelse 2025 vs 2026',
+    compare2025: '2025 (150k fritt · {rate} %)',
+    compare2026: '2026 (300k fritt · {rate} %)',
+    compareSaved: '2026 sparar {delta} jämfört med 2025',
+    compareHigher: '2026 blir {delta} högre (högre SLR)',
+    compareEqual: 'Samma skatt 2025 och 2026 ({tax})',
+    breakevenHeading: 'ISK vs Aktie- & fondkonto (30 % skatt)',
+    breakevenFree: '0,00 % brytpunkt — helt skattefritt upp till {limit}!',
+    breakevenRate: 'Brytpunktsavkastning: {rate} % / år — högre avkastning än så gynnar ISK.',
+    copySummary: 'Kopiera',
+    shareResult: 'Dela',
+    printSheet: 'Skriv ut A4',
+    copied: 'Uträkning kopierad till urklipp.',
+    copyFallback: 'Kunde inte kopiera. Markera och kopiera texten manuellt.',
+    shareCopied: 'Sammanfattning och länk kopierad.',
+    shareFailed: 'Kunde inte dela eller kopiera.',
+    disclaimerShort: 'Endast lokal beräkning (svenska ISK-regler 2025–2026 · Skatteverket & Riksgälden). Ej formell skatte- eller juridisk rådgivning.',
+    printTitle: 'ISK-skatt beräkningsunderlag (Schablonskatt)',
+    rulesHeading: 'Svenska ISK-regler (2025–2026)',
+    rulesFormulaNote: 'Årlig schablonskatt = 30 % × schablonintäkt. Schablonräntan är statslåneräntan (SLR) den 30 nov året före inkomståret + 1,00 procentenhet (dock lägst 1,25 %). 2025: SLR 1,96 % → 2,96 % intäkt → 0,888 % skatt. 2026: SLR 2,55 % → 3,55 % intäkt → 1,065 % skatt.',
+    rulesThresholdNote: 'Skattefri grundnivå: 150 000 kr för 2025 och 300 000 kr från 2026 per person för det sammanlagda sparandet på ISK, kapitalförsäkring och PEPP. Kapitalunderlag = (Q1 + Q2 + Q3 + Q4 + insättningar) ÷ 4.',
+    officialSourceText: 'Källa: Skatteverket (skatteverket.se) & Riksgälden (riksgalden.se)',
+    regionHeading: 'Tillämplig region & ansvarsfriskrivning',
+    regionNotice: 'Utformad enbart för svenskt Investeringssparkonto (Sverige · SE). Alla beräkningar körs 100 % lokalt i din webbläsare i informationssyfte och utgör inte formell skatte- eller finansiell rådgivning. Kontrollera alltid förtryckta uppgifter hos Skatteverket och din bank.',
+    share: 'Dela',
+    moreApps: 'Fler appar av TaiOne ↗',
+    moreAppsAria: 'Fler appar av TaiOne (öppnas i ny flik)',
+    pastTitle: 'Versionshistorik',
+    pastCurrent: 'Nuvarande version',
+    pastHint: 'Öppna en fast version i en ny flik med egna inställningar eller ladda ner dess HTML-fil. Din nuvarande app förblir oförändrad.',
+    openPast: 'Öppna',
+    savePast: 'Ladda ner',
+    pastAll: 'Visa alla versioner',
+    pastLoading: 'Laddar…',
+    pastEmpty: 'Inga tidigare versioner tillgängliga.',
+    pastUnavailable: 'Anslut till internet och öppna versionshistoriken igen för att försöka på nytt.',
+    installApple: 'I Safari trycker du på Dela → Lägg till på hemskärmen → Lägg till.',
+    installAndroid: 'I Chrome öppnar du ⋮-menyn och väljer Installera eller Lägg till på startskärmen.',
+    download: 'Ladda ner offline-HTML',
+    browserUpdates: 'Webbläsaren söker automatiskt efter uppdateringar när du öppnar sidan.',
+    updates: 'För att uppdatera denna installerade app väljer du ”Sök efter uppdateringar och installera”. Den nya versionen aktiveras nästa gång du öppnar appen.',
+    downloadHelp: 'Spara aktuell version som en fristående HTML-fil. Detta uppdaterar inte den installerade appen.',
+    fixedVersion: 'HTML-filen uppdaterar aldrig sig själv, inte ens online. Ladda ner på nytt för en nyare version.',
+    author: 'TaiOne låter som Taiwan. Om de här små verktygen gör din dag lite enklare hoppas jag att de för Taiwan lite närmare ditt hjärta.',
+    feedback: 'Rapportera fel / förslag / önskemål',
+    checkUpdate: 'Sök efter uppdateringar och installera',
+    checking: 'Söker…',
+    latest: 'Redan uppdaterad.',
+    updated: 'Uppdatering sparad. Aktiveras vid nästa start.',
+    updateFailed: 'Uppdatering misslyckades. Försök igen när du är online.',
+    summaryTemplate: 'ISK-skatt beräkning ({year})\nKapitalunderlag: {base}\nSkattefri grundnivå: {free}\nBeskattningsbart underlag: {taxable}\nSchablonintäkt ({rate} %): {intakt}\nÅrlig skatt (30 %): {tax} ({monthly}/mån · {eff} %)'
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return null;
+  const clean = String(tag).trim().toLowerCase().replaceAll('_', '-');
+  if (!clean) return null;
+  if (clean === 'sv' || clean.startsWith('sv-')) return 'sv';
+  if (clean === 'en' || clean.startsWith('en-')) return 'en';
+  return null;
+}
+
+function detectLanguage(list, fallback) {
+  const primary = Array.isArray(list) && list.length ? list[0] : fallback;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = { messages, matchLanguage, detectLanguage };
+}
+</script>
+<script>
+'use strict';
+
+// Sweden ISK (Investeringssparkonto) Schablonskatt & Tax-Free Threshold Engine.
+// Legal basis: Inkomstskattelagen (IL) 42 kap. 36-41 §§, Lag (2024:1203) & Prop. 2025/26:1.
+// All monetary calculations run in integer öre (1 SEK = 100 öre) to prevent rounding drift.
+
+const LAW_META = Object.freeze({
+  region: 'SE',
+  taxYear: '2025-2026',
+  effectiveFrom: '2025-01-01',
+  reviewDue: '2026-12-31',
+  authority: 'Skatteverket & Riksgälden',
+  officialUrl: 'https://www.skatteverket.se/privat/skatter/vardepapper/investeringssparkonto.4.5fc8c94513259a4ba1d800037851.html'
+});
+
+const MAX_SEK = 1_000_000_000;
+const MIN_SCHABLON_BPS = 125; // Statutory 1.25% minimum schablonränta floor
+const CAPITAL_TAX_PCT = 30;
+
+const TAX_YEARS = Object.freeze({
+  2025: Object.freeze({
+    year: 2025,
+    slrBps: 196, // Riksgälden Statslåneränta per 2024-11-30: 1.96%
+    schablonRateBps: 296, // 1.96% + 1.00% = 2.96%
+    effectiveRatePct: 0.888, // 30% * 2.96%
+    taxFreeSek: 150_000,
+    slrDate: '2024-11-30',
+    lawRef: 'IL 42 kap. 36 § · Lag (2024:1203)'
+  }),
+  2026: Object.freeze({
+    year: 2026,
+    slrBps: 255, // Riksgälden Statslåneränta per 2025-11-30: 2.55%
+    schablonRateBps: 355, // 2.55% + 1.00% = 3.55%
+    effectiveRatePct: 1.065, // 30% * 3.55%
+    taxFreeSek: 300_000,
+    slrDate: '2025-11-30',
+    lawRef: 'IL 42 kap. 36 § · Prop. 2025/26:1'
+  })
+});
+
+function parseIsoDateUtc(isoDate) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoDate || '').trim());
+  if (!m) return null;
+  return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+}
+
+function todayUtcMidnightMs(referenceDate = new Date()) {
+  if (typeof referenceDate === 'string') {
+    const parsed = parseIsoDateUtc(referenceDate);
+    if (parsed !== null) return parsed;
+  }
+  const d = referenceDate instanceof Date && !Number.isNaN(referenceDate.getTime())
+    ? referenceDate
+    : new Date();
+  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+}
+
+function isLawReviewDue(referenceDate = new Date()) {
+  const dueMs = parseIsoDateUtc(LAW_META.reviewDue);
+  if (dueMs === null) return false;
+  return todayUtcMidnightMs(referenceDate) > dueMs;
+}
+
+function clampSek(val, fallback = 0) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(MAX_SEK, Math.max(0, Math.round(n)));
+}
+
+function clampPct(val, fallback = 2.55) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(25, Math.max(0, Math.round(n * 100) / 100));
+}
+
+function toOre(sek) {
+  return Math.round(clampSek(sek, 0) * 100);
+}
+
+function normalizeConfig(input = {}) {
+  const year = Number(input.year) === 2025 ? 2025 : 2026;
+  const mode = input.mode === 'quarterly' ? 'quarterly' : 'quick';
+  const directSek = clampSek(input.directSek, 500_000);
+  const q1Sek = clampSek(input.q1Sek, 460_000);
+  const q2Sek = clampSek(input.q2Sek, 480_000);
+  const q3Sek = clampSek(input.q3Sek, 510_000);
+  const q4Sek = clampSek(input.q4Sek, 550_000);
+  const depositsSek = clampSek(input.depositsSek, 0);
+  const otherIskUsedSek = clampSek(input.otherIskUsedSek, 0);
+  const useCustomSlr = Boolean(input.useCustomSlr);
+  const defaultSlr = TAX_YEARS[year].slrBps / 100;
+  const customSlrPct = clampPct(input.customSlrPct, defaultSlr);
+  return {
+    year,
+    mode,
+    directSek,
+    q1Sek,
+    q2Sek,
+    q3Sek,
+    q4Sek,
+    depositsSek,
+    otherIskUsedSek,
+    useCustomSlr,
+    customSlrPct
+  };
+}
+
+function computeCapitalBaseOre(cfg) {
+  if (cfg.mode === 'quarterly') {
+    const sumOre = toOre(cfg.q1Sek) + toOre(cfg.q2Sek) + toOre(cfg.q3Sek) + toOre(cfg.q4Sek) + toOre(cfg.depositsSek);
+    return Math.round(sumOre / 4);
+  }
+  return toOre(cfg.directSek);
+}
+
+function calculateForYear(capitalBaseOre, otherIskUsedOre, year, customSlrBps = null) {
+  const meta = TAX_YEARS[year === 2025 ? 2025 : 2026];
+  const slrBps = customSlrBps !== null ? customSlrBps : meta.slrBps;
+  const schablonRateBps = Math.max(MIN_SCHABLON_BPS, slrBps + 100);
+  const taxFreeLimitOre = toOre(meta.taxFreeSek);
+  const remainingAllowanceOre = Math.max(0, taxFreeLimitOre - otherIskUsedOre);
+  const taxFreeAppliedOre = Math.min(capitalBaseOre, remainingAllowanceOre);
+  const taxableBaseOre = capitalBaseOre - taxFreeAppliedOre;
+
+  // Schablonintäkt = taxableBase * schablonRate; Schablonskatt = 30% * Schablonintäkt
+  const schablonIntaktOre = Math.round((taxableBaseOre * schablonRateBps) / 10_000);
+  const annualTaxOre = Math.round((schablonIntaktOre * CAPITAL_TAX_PCT) / 100);
+  const monthlyTaxOre = Math.round(annualTaxOre / 12);
+  const statutoryTaxRatePct = (schablonRateBps * CAPITAL_TAX_PCT) / 10_000;
+  const effectiveTotalRatePct = capitalBaseOre > 0 ? (annualTaxOre / capitalBaseOre) * 100 : 0;
+  const breakEvenReturnPct = effectiveTotalRatePct / (CAPITAL_TAX_PCT / 100);
+  const totalAllowanceUsedOre = Math.min(taxFreeLimitOre, taxFreeAppliedOre + Math.min(otherIskUsedOre, taxFreeLimitOre));
+
+  return {
+    year: meta.year,
+    slrPct: slrBps / 100,
+    schablonRatePct: schablonRateBps / 100,
+    statutoryTaxRatePct,
+    taxFreeLimitOre,
+    remainingAllowanceOre,
+    capitalBaseOre,
+    taxFreeAppliedOre,
+    totalAllowanceUsedOre,
+    taxableBaseOre,
+    schablonIntaktOre,
+    annualTaxOre,
+    monthlyTaxOre,
+    effectiveTotalRatePct,
+    breakEvenReturnPct,
+    isFullyTaxFree: taxableBaseOre === 0,
+    allowanceUsedPct: taxFreeLimitOre > 0
+      ? Math.min(100, (totalAllowanceUsedOre / taxFreeLimitOre) * 100)
+      : 0
+  };
+}
+
+function evaluateIsk(input = {}) {
+  const cfg = normalizeConfig(input);
+  const capitalBaseOre = computeCapitalBaseOre(cfg);
+  const otherIskUsedOre = toOre(cfg.otherIskUsedSek);
+  const customSlrBps = cfg.useCustomSlr ? Math.round(cfg.customSlrPct * 100) : null;
+
+  const active = calculateForYear(capitalBaseOre, otherIskUsedOre, cfg.year, customSlrBps);
+  const y2025 = calculateForYear(capitalBaseOre, otherIskUsedOre, 2025, customSlrBps);
+  const y2026 = calculateForYear(capitalBaseOre, otherIskUsedOre, 2026, customSlrBps);
+
+  return {
+    config: cfg,
+    active,
+    y2025,
+    y2026,
+    savings2026Vs2025Ore: y2025.annualTaxOre - y2026.annualTaxOre,
+    reviewDue: isLawReviewDue()
+  };
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    LAW_META,
+    TAX_YEARS,
+    MAX_SEK,
+    MIN_SCHABLON_BPS,
+    CAPITAL_TAX_PCT,
+    isLawReviewDue,
+    clampSek,
+    clampPct,
+    toOre,
+    normalizeConfig,
+    computeCapitalBaseOre,
+    calculateForYear,
+    evaluateIsk
+  };
+}
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const storageKey = 'se-isk-skatt.language';
+const stateKey = 'se-isk-skatt.state.v1';
+const language = el('language');
+const dialog = document.querySelector('dialog');
+const toast = el('toast');
+const toastText = el('toastText');
+const undoBtn = el('undoBtn');
+
+const DEFAULT_STATE = Object.freeze({
+  year: 2026,
+  mode: 'quick',
+  directSek: 500_000,
+  q1Sek: 460_000,
+  q2Sek: 480_000,
+  q3Sek: 510_000,
+  q4Sek: 550_000,
+  depositsSek: 0,
+  otherIskUsedSek: 0,
+  useCustomSlr: false,
+  customSlrPct: 2.55
+});
+
+let state = loadState();
+let lastUndoSnapshot = null;
+let toastTimer = 0;
+
+function isDirtyForUpdate() {
+  return JSON.stringify(state) !== JSON.stringify(normalizeConfig(DEFAULT_STATE));
+}
+
+function showToast(message, options = {}) {
+  if (!toast || !toastText) return;
+  const durationMs = options.durationMs ?? 2000;
+  clearTimeout(toastTimer);
+  toastText.textContent = String(message ?? '');
+  if (options.canUndo && undoBtn) {
+    undoBtn.hidden = false;
+    toast.classList.add('has-action');
+  } else if (undoBtn) {
+    undoBtn.hidden = true;
+    toast.classList.remove('has-action');
+  }
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show', 'has-action');
+    if (undoBtn) undoBtn.hidden = true;
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }, durationMs);
+}
+
+function decodeHashState() {
+  try {
+    const hash = String(location.hash || '');
+    if (!hash.startsWith('#s=')) return null;
+    const params = new URLSearchParams(hash.slice(3));
+    const next = { ...DEFAULT_STATE };
+    if (params.has('y')) next.year = Number(params.get('y'));
+    if (params.has('m')) next.mode = params.get('m') === 'q' ? 'quarterly' : 'quick';
+    if (params.has('d')) next.directSek = Number(params.get('d'));
+    if (params.has('q1')) next.q1Sek = Number(params.get('q1'));
+    if (params.has('q2')) next.q2Sek = Number(params.get('q2'));
+    if (params.has('q3')) next.q3Sek = Number(params.get('q3'));
+    if (params.has('q4')) next.q4Sek = Number(params.get('q4'));
+    if (params.has('dep')) next.depositsSek = Number(params.get('dep'));
+    if (params.has('oth')) next.otherIskUsedSek = Number(params.get('oth'));
+    if (params.has('slr')) {
+      next.useCustomSlr = true;
+      next.customSlrPct = Number(params.get('slr'));
+    }
+    return normalizeConfig(next);
+  } catch {
+    return null;
+  }
+}
+
+function encodeShareUrl() {
+  if (!/^https?:$/.test(location.protocol)) return '';
+  const p = new URLSearchParams();
+  p.set('y', String(state.year));
+  p.set('m', state.mode === 'quarterly' ? 'q' : 'k');
+  if (state.mode === 'quarterly') {
+    p.set('q1', String(state.q1Sek));
+    p.set('q2', String(state.q2Sek));
+    p.set('q3', String(state.q3Sek));
+    p.set('q4', String(state.q4Sek));
+    if (state.depositsSek > 0) p.set('dep', String(state.depositsSek));
+  } else {
+    p.set('d', String(state.directSek));
+  }
+  if (state.otherIskUsedSek > 0) p.set('oth', String(state.otherIskUsedSek));
+  if (state.useCustomSlr) p.set('slr', String(state.customSlrPct));
+  return location.origin + location.pathname + '#s=' + p.toString();
+}
+
+function loadState() {
+  const fromHash = decodeHashState();
+  if (fromHash) return fromHash;
+  try {
+    const raw = localStorage.getItem('archive:se-isk-skatt:v001:' + stateKey);
+    if (!raw) return normalizeConfig(DEFAULT_STATE);
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return normalizeConfig(DEFAULT_STATE);
+    return normalizeConfig(parsed);
+  } catch {
+    return normalizeConfig(DEFAULT_STATE);
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem('archive:se-isk-skatt:v001:' + stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
+  } catch {}
+}
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem('archive:se-isk-skatt:v001:' + storageKey)); } catch {}
+el('version').textContent = RELEASE;
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function formatSekFromOre(ore, code = currentLang(), showDecimalsIfNonZero = false) {
+  const absOre = Math.abs(Math.round(ore));
+  const whole = Math.round(absOre / 100);
+  const sign = ore < 0 ? '−' : '';
+  const locale = code === 'sv' ? 'sv-SE' : 'en-US';
+  if (showDecimalsIfNonZero && absOre % 100 !== 0) {
+    return sign + (absOre / 100).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' kr';
+  }
+  return sign + whole.toLocaleString(locale).replaceAll(',', ' ') + ' kr';
+}
+
+function formatShortSek(sek, code) {
+  if (sek >= 1_000_000) {
+    const v = +(sek / 1_000_000).toFixed(2);
+    return v + (code === 'sv' ? ' mnkr' : 'M kr');
+  }
+  if (sek >= 1_000) {
+    const v = Math.round(sek / 1_000);
+    return v + 'k kr';
+  }
+  return sek + ' kr';
+}
+
+function formatPct(num, code = currentLang(), decimals = 2) {
+  const s = num.toFixed(decimals);
+  return code === 'sv' ? s.replaceAll('.', ',') : s;
+}
+
+function translate() {
+  const code = currentLang();
+  const t = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = 'ltr';
+  document.title = t.appTitle;
+  el('appTitle').textContent = t.appTitle;
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) {
+    const node = el(id);
+    if (node) node.setAttribute('aria-label', t[id]);
+  }
+  const viewTabs = el('viewTabs');
+  if (viewTabs) viewTabs.setAttribute('aria-label', t.viewsLabel);
+  const presetRow = el('presetRow');
+  if (presetRow) presetRow.setAttribute('aria-label', t.presetsLabel);
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (Object.hasOwn(t, key)) node.textContent = t[key];
+  }
+  const moreApps = el('moreApps');
+  if (moreApps) moreApps.setAttribute('aria-label', t.moreAppsAria);
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'se-isk-skatt', v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  render();
+}
+
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem('archive:se-isk-skatt:v001:' + storageKey, choice);
+    else localStorage.removeItem('archive:se-isk-skatt:v001:' + storageKey);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+el('help').onclick = () => dialog.showModal();
+
+// Mobile tab switching
+const tabCalc = el('tabCalc');
+const tabBreakdown = el('tabBreakdown');
+const panelCalc = el('panelCalc');
+const panelBreakdown = el('panelBreakdown');
+
+function setActiveTab(tabName) {
+  const isCalc = tabName === 'calc';
+  tabCalc.setAttribute('aria-selected', String(isCalc));
+  tabBreakdown.setAttribute('aria-selected', String(!isCalc));
+  panelCalc.classList.toggle('is-active', isCalc);
+  panelBreakdown.classList.toggle('is-active', !isCalc);
+}
+tabCalc.onclick = () => setActiveTab('calc');
+tabBreakdown.onclick = () => setActiveTab('breakdown');
+
+function buildSummaryText() {
+  const code = currentLang();
+  const t = messages[code];
+  const res = evaluateIsk(state);
+  const a = res.active;
+  return t.summaryTemplate
+    .replaceAll('{year}', String(a.year))
+    .replaceAll('{base}', formatSekFromOre(a.capitalBaseOre, code))
+    .replaceAll('{free}', formatSekFromOre(a.taxFreeAppliedOre, code))
+    .replaceAll('{taxable}', formatSekFromOre(a.taxableBaseOre, code))
+    .replaceAll('{rate}', formatPct(a.schablonRatePct, code, 2))
+    .replaceAll('{intakt}', formatSekFromOre(a.schablonIntaktOre, code))
+    .replaceAll('{tax}', formatSekFromOre(a.annualTaxOre, code))
+    .replaceAll('{monthly}', formatSekFromOre(a.monthlyTaxOre, code))
+    .replaceAll('{eff}', formatPct(a.effectiveTotalRatePct, code, 2));
+}
+
+async function copyText(text, successMsg, failMsg) {
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast(successMsg);
+      return true;
+    } catch {}
+  }
+  try {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.append(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    showToast(ok ? successMsg : failMsg);
+    return ok;
+  } catch {
+    showToast(failMsg);
+    return false;
+  }
+}
+
+async function handleShare(withSummary = true) {
+  const code = currentLang();
+  const t = messages[code];
+  const url = encodeShareUrl();
+  const title = document.title;
+  const text = withSummary ? buildSummaryText() : title;
+  const payload = url ? `${text}\n${url}` : text;
+  if (typeof navigator.share === 'function') {
+    try {
+      await navigator.share(url ? { title, text, url } : { title, text });
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+  await copyText(payload, t.shareCopied, t.shareFailed);
+}
+
+el('share').onclick = () => handleShare(false);
+el('shareBtn').onclick = () => handleShare(true);
+el('mobileShareBtn').onclick = () => handleShare(true);
+el('copySummaryBtn').onclick = () => {
+  const t = messages[currentLang()];
+  copyText(buildSummaryText(), t.copied, t.copyFallback);
+};
+el('printBtn').onclick = () => {
+  if (typeof window.print === 'function') window.print();
+};
+
+function syncNumericInput(id, value) {
+  const node = el(id);
+  if (node && document.activeElement !== node) node.value = String(value);
+}
+
+function render() {
+  const code = currentLang();
+  const t = messages[code];
+  const res = evaluateIsk(state);
+  state = res.config;
+  const a = res.active;
+
+  el('lawReviewBanner').hidden = !res.reviewDue;
+
+  for (const btn of document.querySelectorAll('[data-year]')) {
+    btn.setAttribute('aria-pressed', String(Number(btn.dataset.year) === state.year));
+  }
+  for (const btn of document.querySelectorAll('[data-mode]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.mode === state.mode));
+  }
+
+  const isQuarterly = state.mode === 'quarterly';
+  el('quickGroup').hidden = isQuarterly;
+  el('quarterlyGroup').hidden = !isQuarterly;
+
+  for (const btn of document.querySelectorAll('[data-preset]')) {
+    const val = Number(btn.dataset.preset);
+    btn.setAttribute('aria-pressed', String(!isQuarterly && state.directSek === val));
+  }
+
+  syncNumericInput('directAmount', state.directSek);
+  syncNumericInput('q1Input', state.q1Sek);
+  syncNumericInput('q2Input', state.q2Sek);
+  syncNumericInput('q3Input', state.q3Sek);
+  syncNumericInput('q4Input', state.q4Sek);
+  syncNumericInput('depositsInput', state.depositsSek);
+  syncNumericInput('otherIskInput', state.otherIskUsedSek);
+  syncNumericInput('customSlrInput', state.customSlrPct);
+  el('customSlrToggle').checked = state.useCustomSlr;
+  el('customSlrBox').hidden = !state.useCustomSlr;
+  el('computedBaseValue').textContent = formatSekFromOre(a.capitalBaseOre, code);
+
+  const limitStr = formatShortSek(Math.round(a.taxFreeLimitOre / 100), code);
+  const taxText = formatSekFromOre(a.annualTaxOre, code);
+  const monthlyText = formatSekFromOre(a.monthlyTaxOre, code);
+  const effText = formatPct(a.effectiveTotalRatePct, code, 2);
+  const pillText = (a.isFullyTaxFree ? t.pillTaxFree : t.pillTaxable).replaceAll('{limit}', limitStr);
+
+  el('heroLabel').textContent = t.heroLabel.replaceAll('{year}', String(a.year));
+  el('mobileHeroLabel').textContent = t.mobileHeroLabel.replaceAll('{year}', String(a.year));
+  el('statusPill').textContent = pillText;
+  el('mobileStatusPill').textContent = pillText;
+  el('statusPill').classList.toggle('is-free', a.isFullyTaxFree);
+  el('mobileStatusPill').classList.toggle('is-free', a.isFullyTaxFree);
+
+  el('annualTaxOutput').textContent = taxText;
+  el('mobileTaxOutput').textContent = taxText;
+  const sub = t.subMonthly
+    .replaceAll('{monthly}', monthlyText)
+    .replaceAll('{eff}', effText);
+  el('subMetric').textContent = sub;
+  el('mobileTaxSub').textContent = sub;
+
+  const usedOre = a.totalAllowanceUsedOre;
+  el('allowanceMeterLabel').textContent = t.allowanceMeterLabel
+    .replaceAll('{used}', formatShortSek(Math.round(usedOre / 100), code))
+    .replaceAll('{limit}', limitStr);
+  const pct = Math.min(100, Math.round(a.allowanceUsedPct));
+  el('allowancePctLabel').textContent = pct + '%';
+  el('allowanceBar').style.width = pct + '%';
+
+  el('bdCapitalBase').textContent = formatSekFromOre(a.capitalBaseOre, code);
+  el('bdTaxFree').textContent = a.taxFreeAppliedOre > 0
+    ? '−' + formatSekFromOre(a.taxFreeAppliedOre, code)
+    : formatSekFromOre(0, code);
+  el('bdTaxableBase').textContent = formatSekFromOre(a.taxableBaseOre, code);
+  el('bdSchablonLabel').textContent = t.bdSchablonIntakt.replaceAll('{rate}', formatPct(a.schablonRatePct, code, 2));
+  el('bdSchablonIntakt').textContent = formatSekFromOre(a.schablonIntaktOre, code);
+
+  el('cmp2025Label').textContent = t.compare2025.replaceAll('{rate}', formatPct(res.y2025.statutoryTaxRatePct, code, 3));
+  el('cmp2026Label').textContent = t.compare2026.replaceAll('{rate}', formatPct(res.y2026.statutoryTaxRatePct, code, 3));
+  el('cmp2025Val').textContent = formatSekFromOre(res.y2025.annualTaxOre, code);
+  el('cmp2026Val').textContent = formatSekFromOre(res.y2026.annualTaxOre, code);
+  const deltaNode = el('compareDelta');
+  const diffOre = res.savings2026Vs2025Ore;
+  if (diffOre > 0) {
+    deltaNode.textContent = t.compareSaved.replaceAll('{delta}', formatSekFromOre(diffOre, code));
+    deltaNode.classList.add('is-saved');
+  } else if (diffOre < 0) {
+    deltaNode.textContent = t.compareHigher.replaceAll('{delta}', formatSekFromOre(Math.abs(diffOre), code));
+    deltaNode.classList.remove('is-saved');
+  } else {
+    deltaNode.textContent = t.compareEqual.replaceAll('{tax}', formatSekFromOre(res.y2026.annualTaxOre, code));
+    deltaNode.classList.remove('is-saved');
+  }
+
+  const beNode = el('breakevenNote');
+  if (a.isFullyTaxFree) {
+    beNode.textContent = t.breakevenFree.replaceAll('{limit}', limitStr);
+  } else {
+    beNode.textContent = t.breakevenRate.replaceAll('{rate}', formatPct(a.breakEvenReturnPct, code, 2));
+  }
+}
+
+function parseLooseNumber(raw) {
+  const cleaned = String(raw ?? '').replaceAll(' ', '').replaceAll('\u00a0', '').replaceAll(',', '.');
+  if (!cleaned) return 0;
+  const n = Number(cleaned);
+  return Number.isFinite(n) ? n : null;
+}
+
+function bindNumericInput(id, key, parser = parseLooseNumber) {
+  const node = el(id);
+  if (!node) return;
+  node.addEventListener('input', () => {
+    const val = parser(node.value);
+    if (val === null) return;
+    state = normalizeConfig({ ...state, [key]: val });
+    saveState();
+    render();
+  });
+  node.addEventListener('blur', () => {
+    node.value = String(state[key]);
+  });
+}
+
+for (const btn of document.querySelectorAll('[data-year]')) {
+  btn.onclick = () => {
+    const nextYear = Number(btn.dataset.year);
+    const nextSlr = state.useCustomSlr ? state.customSlrPct : TAX_YEARS[nextYear].slrBps / 100;
+    state = normalizeConfig({ ...state, year: nextYear, customSlrPct: nextSlr });
+    saveState();
+    render();
+  };
+}
+
+for (const btn of document.querySelectorAll('[data-mode]')) {
+  btn.onclick = () => {
+    state = normalizeConfig({ ...state, mode: btn.dataset.mode });
+    saveState();
+    render();
+  };
+}
+
+for (const btn of document.querySelectorAll('[data-preset]')) {
+  btn.onclick = () => {
+    state = normalizeConfig({ ...state, mode: 'quick', directSek: Number(btn.dataset.preset) });
+    saveState();
+    render();
+  };
+}
+
+bindNumericInput('directAmount', 'directSek');
+bindNumericInput('q1Input', 'q1Sek');
+bindNumericInput('q2Input', 'q2Sek');
+bindNumericInput('q3Input', 'q3Sek');
+bindNumericInput('q4Input', 'q4Sek');
+bindNumericInput('depositsInput', 'depositsSek');
+bindNumericInput('otherIskInput', 'otherIskUsedSek');
+bindNumericInput('customSlrInput', 'customSlrPct');
+
+el('customSlrToggle').onchange = () => {
+  state = normalizeConfig({ ...state, useCustomSlr: el('customSlrToggle').checked });
+  saveState();
+  render();
+};
+
+el('loadSampleBtn').onclick = () => {
+  lastUndoSnapshot = { ...state };
+  state = normalizeConfig(DEFAULT_STATE);
+  saveState();
+  render();
+  showToast(messages[currentLang()].sampleLoaded, { canUndo: true, durationMs: 3200 });
+};
+
+el('resetBtn').onclick = () => {
+  lastUndoSnapshot = { ...state };
+  state = normalizeConfig({
+    ...DEFAULT_STATE,
+    year: state.year,
+    mode: state.mode,
+    directSek: 0,
+    q1Sek: 0,
+    q2Sek: 0,
+    q3Sek: 0,
+    q4Sek: 0,
+    depositsSek: 0,
+    otherIskUsedSek: 0,
+    useCustomSlr: false
+  });
+  saveState();
+  render();
+  showToast(messages[currentLang()].resetDone, { canUndo: true, durationMs: 3500 });
+};
+
+if (undoBtn) {
+  undoBtn.onclick = () => {
+    if (!lastUndoSnapshot) return;
+    state = normalizeConfig(lastUndoSnapshot);
+    lastUndoSnapshot = null;
+    saveState();
+    render();
+    toast.classList.remove('show', 'has-action');
+    undoBtn.hidden = true;
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  };
+}
+
+translate();
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'se-isk-skatt-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>

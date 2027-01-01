@@ -688,14 +688,18 @@ button:active { filter: brightness(0.93); }
 }
 
 @media (max-width: 600px) {
-  .card { padding: 12px 14px; gap: 10px; }
-  .bk-row { padding: 5px 0; }
-  .insight-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .law-banner { padding: 7px 10px; font-size: 0.78rem; line-height: 1.3; }
+  .card { padding: 10px 12px; gap: 8px; }
+  .mobile-result-strip { padding: 9px 12px; gap: 4px; }
+  .mobile-res-main output { font-size: 1.5rem; }
+  .bk-row { padding: 4px 0; font-size: 0.86rem; }
+  .insight-box { padding: 8px 10px; gap: 3px; }
+  .insight-grid { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .q-grid { grid-template-columns: minmax(0, 1fr); }
   .action-row {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    gap: 6px;
   }
   #shareBtn { grid-column: 1 / -1; }
 }
@@ -849,4 +853,45 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+.label-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 8px;
+}
+
+.range-hint {
+  font-size: 0.74rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.input-box.is-invalid {
+  border-color: #a63a2b;
+  background: #fdf3f1;
+}
+
+.field-error {
+  display: block;
+  color: #a63a2b;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.status-pill.is-invalid {
+  background: #fbeae7;
+  color: #a63a2b;
+}
+
+.is-retracted output {
+  color: var(--muted);
+}
+
+button:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
 }

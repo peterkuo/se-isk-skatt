@@ -1,6 +1,6 @@
 # se-isk-skatt 專案知識庫
 
-> 最後壓縮日期：2026-12-27
+> 最後壓縮日期：2027-01-01
 > 本檔為 `se-isk-skatt` 專案專屬知識（純標準 Markdown、隨專案 Git 保存，換任何 AI 皆可無痛接手；壓縮後 ≤ 150 行）。完整規則見 `../webapp-kit/docs/KNOWLEDGE.md`。
 
 ## ⚠️ 待裁決衝突／待確認是否過時
@@ -43,4 +43,5 @@
 
 ## 📥 第四層：近期討論收件區（待壓縮）
 
-- `2026-12-27`：完成 `v001 · Beta` 首發實作、20/20 單元測試、`stability-lint --strict` 0 err/0 warn、`stability-smoke` 8/8 gates、評審團 2.1 最終複驗 **94/100**（0 P0/P1/P2），本機提交待 GH 發布員建倉。
+- `2027-01-01`（v002）：完成 A 軌 `calculator-kit` 同位取代（`se-isk-2025` / `se-isk-2026` 雙 `ruleSets`、2027-01-01 回傳 `notApplicable`、`calc.js` 改薄適配層、`se-isk-skatt.state.v1`↔`v2` 無損遷移與鏡像、10,500 組三方對拍零差異）。整合並升級 `SE-ISK-SKATT-P2-001` 為全 8 數值欄位嚴格驗證（支援千分位空白與全形數字、瑞典逗號小數 SLR、保留原值與顯示本地化 `role="alert"`、衍生結果撤回為 `—` 並停用分享／複製／列印、不自動順延 `reviewDue`）。Chrome 雙端實測無溢位，評審團 2.1 自評 **95/100**（0 P0/P1/P2）。
+- `2026-12-27`：完成 `v001 · Beta` 首發實作、20/20 單元測試、`stability-lint --strict` 0 err/0 warn、`stability-smoke` 8/8 gates、評審團 2.1 最終複驗 **94/100**（0 P0/P1/P2），已由 GH 發布員建倉推送。

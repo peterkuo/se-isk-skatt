@@ -107,6 +107,25 @@ test('LAW_META, Date.UTC reviewDue, integer öre conservation and ISK tax formul
   // Boundary clamp checks
   assert.equal(calc.clampSek(-50), 0);
   assert.equal(calc.clampSek(NaN, 100), 100);
+
+  // Strict calculator-kit validation (SE-ISK-SKATT-P2-001: no silent clamp) & 2027 ruleSet rollover
+  const ok1b = calc.evaluateIskStrict({ year: 2026, mode: 'quick', directSek: '1000000000' });
+  assert.equal(ok1b.ok, true);
+  assert.equal(ok1b.active.annualTaxOre, 1_064_680_500);
+  for (const bad of ['', '-1', '123.45', '1 2 3', '1000000001', '1200000000', '1e6']) {
+    const r = calc.evaluateIskStrict({ year: 2026, mode: 'quick', directSek: bad });
+    assert.equal(r.ok, false, 'Expected strict rejection for ' + JSON.stringify(bad));
+  }
+  assert.equal(calc.parseSekInputStrict('500 000').value, 500_000n);
+  assert.equal(calc.parseSekInputStrict('500,000').value, 500_000n);
+  assert.equal(calc.parseSekInputStrict('５０００００').value, 500_000n);
+  assert.equal(calc.parseSlrInputStrict('2,55').normalized, '2.55');
+  assert.equal(calc.parseSlrInputStrict('25.01').status, 'outOfRange');
+  assert.equal(calc.parseSlrInputStrict('1.234').status, 'invalid');
+  assert.equal(calc.parseSlrInputStrict('1,2.3').status, 'invalid');
+  const rolled = calc.evaluateIskStrict({ year: 2026, mode: 'quick', directSek: '500000' }, { evaluationDate: '2027-01-01' });
+  assert.equal(rolled.ok, false);
+  assert.equal(rolled.status, 'notApplicable');
 });
 
 test('one portable file with same version and full license', () => {

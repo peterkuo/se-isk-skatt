@@ -1,0 +1,516 @@
+{
+  "schemaVersion": "1.0.0",
+  "appId": "se-isk-skatt",
+  "cases": [
+    {
+      "id": "SE-ISK-2026-FLOOR-200K",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "se-isk-2026",
+      "evaluationDate": "2026-01-01",
+      "sourceRefs": [
+        "LAW-SPEC:S1",
+        "Skatteverket-ISK-2026"
+      ],
+      "input": {
+        "mode": "quick",
+        "directSek": "200000"
+      },
+      "expected": {
+        "capitalBaseOre": "20000000",
+        "activeTaxFreeAppliedOre": "20000000",
+        "activeTaxableBaseOre": "0",
+        "activeSchablonIntaktOre": "0",
+        "activeAnnualTaxOre": "0",
+        "activeIsFullyTaxFree": true
+      },
+      "derivation": [
+        "2026 tax-free floor = 300,000 SEK (30,000,000 öre)",
+        "200,000 SEK <= 300,000 SEK -> taxableBase = 0 öre, schablonIntäkt = 0 öre, annualTax = 0 öre"
+      ]
+    },
+    {
+      "id": "SE-ISK-2026-EXACT-300K",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "se-isk-2026",
+      "evaluationDate": "2026-01-01",
+      "sourceRefs": [
+        "LAW-SPEC:S1",
+        "Skatteverket-ISK-2026"
+      ],
+      "input": {
+        "mode": "quick",
+        "directSek": "300000"
+      },
+      "expected": {
+        "capitalBaseOre": "30000000",
+        "activeTaxFreeAppliedOre": "30000000",
+        "activeTaxableBaseOre": "0",
+        "activeSchablonIntaktOre": "0",
+        "activeAnnualTaxOre": "0",
+        "activeIsFullyTaxFree": true
+      },
+      "derivation": [
+        "2026 tax-free floor = 300,000 SEK exact boundary",
+        "taxableBase = max(0, 300,000 - 300,000) = 0 SEK -> annualTax = 0.00 SEK"
+      ]
+    },
+    {
+      "id": "SE-ISK-2026-500K-STD",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "se-isk-2026",
+      "evaluationDate": "2026-01-01",
+      "sourceRefs": [
+        "LAW-SPEC:S1",
+        "LAW-SPEC:S2"
+      ],
+      "input": {
+        "mode": "quick",
+        "directSek": "500000"
+      },
+      "expected": {
+        "capitalBaseOre": "50000000",
+        "activeTaxFreeAppliedOre": "30000000",
+        "activeTaxableBaseOre": "20000000",
+        "activeSchablonIntaktOre": "710000",
+        "activeAnnualTaxOre": "213000",
+        "activeMonthlyTaxOre": "17750",
+        "y25_annualTaxOre": "310800",
+        "savings2026Vs2025Ore": "97800",
+        "activeIsFullyTaxFree": false
+      },
+      "derivation": [
+        "2026 taxableBase = 500,000 - 300,000 = 200,000 SEK (20,000,000 öre)",
+        "SLR 30 Nov 2025 = 2.55% -> schablonränta = 3.55% -> schablonIntäkt = 200,000 * 3.55% = 7,100 SEK (710,000 öre)",
+        "annualTax = 30% * 7,100 = 2,130.00 SEK (213,000 öre); monthlyTax = round(213,000 / 12) = 17,750 öre",
+        "2025 comparison: (500,000 - 150,000) * 2.96% * 30% = 3,108.00 SEK (310,800 öre); savings = 978.00 SEK (97,800 öre)"
+      ]
+    },
+    {
+      "id": "SE-ISK-2026-1M-STD",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "se-isk-2026",
+      "evaluationDate": "2026-01-01",
+      "sourceRefs": [
+        "LAW-SPEC:S1"
+      ],
+      "input": {
+        "mode": "quick",
+        "directSek": "1000000"
+      },
+      "expected": {
+        "capitalBaseOre": "100000000",
+        "activeTaxableBaseOre": "70000000",
+        "activeSchablonIntaktOre": "2485000",
+        "activeAnnualTaxOre": "745500"
+      },
+      "derivation": [
+        "taxableBase = 1,000,000 - 300,000 = 700,000 SEK",
+        "schablonIntäkt = 700,000 * 0.0355 = 24,850 SEK (2,485,000 öre)",
+        "annualTax = 24,850 * 0.30 = 7,455.00 SEK (745,500 öre)"
+      ]
+    },
+    {
+      "id": "SE-ISK-2026-2.3M-STD",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "se-isk-2026",
+      "evaluationDate": "2026-01-01",
+      "sourceRefs": [
+        "LAW-SPEC:S1"
+      ],
+      "input": {
+        "mode": "quick",
+        "directSek": "2300000"
+      },
+      "expected": {
+        "capitalBaseOre": "230000000",
+        "activeTaxableBaseOre": "200000000",
+        "activeSchablonIntaktOre": "7100000",
+        "activeAnnualTaxOre": "2130000"
+      },
+      "derivation": [
+        "taxableBase = 2,300,000 - 300,000 = 2,000,000 SEK",
+        "schablonIntäkt = 2,000,000 * 0.0355 = 71,000 SEK (7,100,000 öre)",
+        "annualTax = 71,000 * 0.30 = 21,300.00 SEK (2,130,000 öre)"
+      ]
+    },
+    {
+      "id": "SE-ISK-2025-150K-FLOOR",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "se-isk-2025",
+      "evaluationDate": "2025-06-15",
+      "sourceRefs": [
+        "Lag-(2024:1203)",
+        "Riksgalden-SLR-2024-11-30"
+      ],
+      "input": {
+        "mode": "quick",
+        "directSek": "150000"
+      },
+      "expected": {
+        "activeYear": "2025",
+        "activeTaxFreeAppliedOre": "15000000",
+        "activeTaxableBaseOre": "0",
+        "activeAnnualTaxOre": "0",
+        "activeIsFullyTaxFree": true
+      },
+      "derivation": [
+        "2025 tax-free floor = 150,000 SEK exact boundary",
+        "taxableBase = 0 SEK -> annualTax = 0.00 SEK"
+      ]
+    },
+    {
+      "id": "SE-ISK-2025-500K-STD",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "se-isk-2025",
+      "evaluationDate": "2025-12-31",
+      "sourceRefs": [
+        "Lag-(2024:1203)",
+        "Riksgalden-SLR-2024-11-30"
+      ],
+      "input": {
+        "mode": "quick",
+        "directSek": "500000"
+      },
+      "expected": {
+        "activeYear": "2025",
+        "activeTaxFreeAppliedOre": "15000000",
+        "activeTaxableBaseOre": "35000000",
+        "activeSchablonIntaktOre": "1036000",
+        "activeAnnualTaxOre": "310800",
+        "activeStatutoryTaxRateMillipct": "888"
+      },
+      "derivation": [
+        "2025 taxableBase = 500,000 - 150,000 = 350,000 SEK",
+        "SLR 30 Nov 2024 = 1.96% -> schablonränta = 2.96% -> schablonIntäkt = 350,000 * 0.0296 = 10,360 SEK (1,036,000 öre)",
+        "annualTax = 10,360 * 0.30 = 3,108.00 SEK (310,800 öre); effective statutory rate = 0.888% (888 millipct)"
+      ]
+    },
+    {
+      "id": "SE-ISK-2026-QUARTERLY-AVG",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "se-isk-2026",
+      "evaluationDate": "2026-01-01",
+      "sourceRefs": [
+        "IL-42-kap-36",
+        "LAW-SPEC:S1"
+      ],
+      "input": {
+        "mode": "quarterly",
+        "q1Sek": "400000",
+        "q2Sek": "400000",
+        "q3Sek": "400000",
+        "q4Sek": "400000",
+        "depositsSek": "400000"
+      },
+      "expected": {
+        "capitalBaseOre": "50000000",
+        "activeTaxableBaseOre": "20000000",
+        "activeAnnualTaxOre": "213000"
+      },
+      "derivation": [
+        "sum = 400,000 * 5 = 2,000,000 SEK",
+        "capitalBase = 2,000,000 / 4 = 500,000 SEK (50,000,000 öre)",
+        "2026 annualTax = (500,000 - 300,000) * 3.55% * 30% = 2,130.00 SEK (213,000 öre)"
+      ]
+    },
+    {
+      "id": "SE-ISK-2026-OTHER-ISK-SLR-FLOOR",
+      "kind": "boundary",
+      "origin": "historical-regression",
+      "ruleVersion": "se-isk-2026",
+      "evaluationDate": "2026-01-01",
+      "sourceRefs": [
+        "IL-42-kap-36",
+        "se-isk-skatt/tools/verify.mjs"
+      ],
+      "input": {
+        "mode": "quick",
+        "directSek": "333333",
+        "otherIskUsedSek": "200000",
+        "useCustomSlr": true,
+        "customSlrPct": "0.00"
+      },
+      "expected": {
+        "capitalBaseOre": "33333300",
+        "activeTaxFreeAppliedOre": "10000000",
+        "activeTotalAllowanceUsedOre": "30000000",
+        "activeTaxableBaseOre": "23333300",
+        "activeSchablonRateBps": "125",
+        "activeSchablonIntaktOre": "291666",
+        "activeAnnualTaxOre": "87500"
+      },
+      "derivation": [
+        "remainingAllowance = 300,000 - 200,000 = 100,000 SEK (10,000,000 öre)",
+        "taxableBase = 333,333 - 100,000 = 233,333 SEK (23,333,300 öre)",
+        "totalAllowanceUsed = min(300,000, 100,000 + 200,000) = 300,000 SEK (30,000,000 öre)",
+        "SLR 0.00% + 1.00% = 1.00%, clamped up to statutory 1.25% floor (125 bps)",
+        "schablonIntäkt = HALF_UP(23,333,300 * 125 / 10,000) = HALF_UP(291,666.25) = 291,666 öre",
+        "annualTax = HALF_UP(291,666 * 30 / 100) = HALF_UP(87,499.8) = 87,500 öre"
+      ]
+    },
+    {
+      "id": "SE-ISK-2026-MAX-1B",
+      "kind": "boundary",
+      "origin": "historical-regression",
+      "ruleVersion": "se-isk-2026",
+      "evaluationDate": "2026-01-01",
+      "sourceRefs": [
+        "SE-ISK-SKATT-P2-001",
+        "LAW-SPEC:S1"
+      ],
+      "input": {
+        "mode": "quick",
+        "directSek": "1000000000"
+      },
+      "expected": {
+        "capitalBaseOre": "100000000000",
+        "activeTaxableBaseOre": "99970000000",
+        "activeSchablonIntaktOre": "3548935000",
+        "activeAnnualTaxOre": "1064680500"
+      },
+      "derivation": [
+        "max supported capitalBase = 1,000,000,000 SEK (100,000,000,000 öre)",
+        "taxableBase = 999,700,000 SEK (99,970,000,000 öre)",
+        "schablonIntäkt = 999,700,000 * 0.0355 = 35,489,350 SEK (3,548,935,000 öre)",
+        "annualTax = 35,489,350 * 0.30 = 10,646,805.00 SEK (1,064,680,500 öre)"
+      ]
+    }
+  ],
+  "r230Probes": {
+    "amount": {
+      "basis": "SE-ISK-AMOUNT-001: Whole non-negative SEK up to 1,000,000,000 with optional comma/space grouping & full-width digits",
+      "digits": 0,
+      "decimal": ".",
+      "allowGrouping": true,
+      "allowSpaceGrouping": true,
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "min": "0",
+      "max": "1000000000",
+      "grouped": [
+        "500 000",
+        500000
+      ],
+      "extra": [
+        [
+          "500,000",
+          500000
+        ],
+        [
+          "500 000",
+          500000
+        ],
+        [
+          "５０００００",
+          500000
+        ],
+        [
+          "1000000000",
+          1000000000
+        ],
+        [
+          "1000000001",
+          null
+        ],
+        [
+          "1200000000",
+          null
+        ],
+        [
+          "1 2 3",
+          null
+        ],
+        [
+          "123.45",
+          null
+        ],
+        [
+          "-500",
+          null
+        ],
+        [
+          "1e6",
+          null
+        ]
+      ]
+    },
+    "fields": {
+      "directAmountField": {
+        "basis": "SE-ISK-SKATT-P2-001: Out-of-range (1,000,000,001 / 1,200,000,000) or malformed capital base retracts annual tax and recovers cleanly",
+        "field": "directSek",
+        "outputId": "activeAnnualTaxOre",
+        "evaluationDate": "2026-01-01",
+        "valid": [
+          "500000",
+          213000
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "123.45",
+            null
+          ],
+          [
+            "1000000001",
+            null
+          ],
+          [
+            "1200000000",
+            null
+          ],
+          [
+            "300000",
+            0
+          ],
+          [
+            "1000000000",
+            1064680500
+          ],
+          [
+            "500 000",
+            213000
+          ]
+        ]
+      }
+    },
+    "boundaries": {
+      "floor2026Boundary": {
+        "basis": "SE-ISK-2026-FLOOR-300K: Skatteverket SEK 300,000 tax-free floor boundary",
+        "field": "directSek",
+        "outputId": "activeAnnualTaxOre",
+        "evaluationDate": "2026-01-01",
+        "before": [
+          "299999",
+          0
+        ],
+        "at": [
+          "300000",
+          0
+        ],
+        "after": [
+          "300001",
+          1
+        ]
+      },
+      "maxCapBoundary": {
+        "basis": "SE-ISK-SKATT-P2-001: 1,000,000,000 SEK hard ceiling (no silent clamp)",
+        "field": "directSek",
+        "outputId": "activeAnnualTaxOre",
+        "evaluationDate": "2026-01-01",
+        "before": [
+          "999999999",
+          1064680499
+        ],
+        "at": [
+          "1000000000",
+          1064680500
+        ],
+        "after": [
+          "1000000001",
+          null
+        ]
+      },
+      "slrFloorBoundary": {
+        "basis": "SE-ISK-SLR-MIN-125: Statutory minimum 1.25% schablonränta floor at SLR = 0.25%",
+        "field": "customSlrPct",
+        "outputId": "activeSchablonRateBps",
+        "evaluationDate": "2026-01-01",
+        "before": [
+          {
+            "useCustomSlr": true,
+            "customSlrPct": "0.24"
+          },
+          125
+        ],
+        "at": [
+          {
+            "useCustomSlr": true,
+            "customSlrPct": "0.25"
+          },
+          125
+        ],
+        "after": [
+          {
+            "useCustomSlr": true,
+            "customSlrPct": "0.26"
+          },
+          126
+        ]
+      },
+      "yearRuleSetBoundary": {
+        "basis": "SE-ISK-RULESET-2026-ROLLOVER: Half-open [2025,2026) vs [2026,2027) and no stale fallback in 2027",
+        "field": "directSek",
+        "outputId": "activeAnnualTaxOre",
+        "evaluationDate": "2026-01-01",
+        "before": [
+          {
+            "evaluationDate": "2025-12-31",
+            "directSek": "500000"
+          },
+          310800
+        ],
+        "at": [
+          {
+            "evaluationDate": "2026-01-01",
+            "directSek": "500000"
+          },
+          213000
+        ],
+        "after": [
+          {
+            "evaluationDate": "2027-01-01",
+            "directSek": "500000"
+          },
+          null
+        ]
+      }
+    },
+    "comparisons": {
+      "year2025Vs2026": {
+        "basis": "SE-ISK-CMP-CROSSOVER: 2026 wins below ~1,052,542 SEK, 2025 wins above crossover",
+        "field": "directSek",
+        "outputId": "yearCostCompare",
+        "evaluationDate": "2026-01-01",
+        "quotes": [
+          {
+            "input": "500000",
+            "totals": [
+              310800,
+              213000
+            ]
+          },
+          {
+            "input": "1052545",
+            "totals": [
+              801460,
+              801461
+            ]
+          },
+          {
+            "input": "2000000",
+            "totals": [
+              1642800,
+              1810500
+            ]
+          }
+        ]
+      }
+    }
+  }
+}
