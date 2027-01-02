@@ -895,3 +895,6 @@ button:disabled {
   opacity: 0.48;
   cursor: not-allowed;
 }
+
+.share-result-bar { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
+.share-result-bar button { min-height: 44px; padding: .45rem .9rem; }
